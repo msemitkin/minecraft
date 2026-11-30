@@ -88,6 +88,6 @@ test('carver appears in both control guides and the menu', () => {
   assert.match(html, /🎃 Різьбяр \(меню\)/);
   assert.match(html, /🎃 Різьбяр \(меню ▤\)/);
   assert.match(html, /тим самим різьбленням, що й рука/);
-  assert.match(js, /TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, OBSERVER/);
+  assert.match(js, /TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, OBSERVER/);
   assert.match(js, /\[CARVER\]: 'Різьбяр',/);
 });
