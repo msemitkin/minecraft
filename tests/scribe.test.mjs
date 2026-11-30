@@ -95,7 +95,7 @@ test('the mechanic remembers the scribe among its kinds', () => {
 test('scribe is in the build menu with a name and an icon', () => {
   assert.match(js, /const SCRIBE = 149;/);
   assert.match(js, /\[SCRIBE\]: 'Писар',/);
-  assert.match(js, /CHEESEMAKER, CARVER, SCRIBE, OBSERVER/);
+  assert.match(js, /CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, OBSERVER/);
   assert.match(js, /if \(id === SCRIBE\) \{\s*\n\s*\/\/ Процедурна іконка писаря/);
 });
 
