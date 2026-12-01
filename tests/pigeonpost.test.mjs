@@ -110,7 +110,7 @@ test('pigeonpost achievements are registered', () => {
 test('pigeonpost is in the build menu with a name and an icon', () => {
   assert.match(js, /const PIGEONPOST = 150;/);
   assert.match(js, /\[PIGEONPOST\]: 'Голубник',/);
-  assert.match(js, /CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, OBSERVER/);
+  assert.match(js, /CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER/);
   assert.match(js, /if \(id === PIGEONPOST\) \{\s*\n\s*\/\/ Процедурна іконка голубника/);
 });
 
