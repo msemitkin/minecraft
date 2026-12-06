@@ -78,7 +78,7 @@ test('the mechanic remembers the herald among its devices', () => {
 test('herald lives in the menu with a name and a procedural icon', () => {
   assert.match(js, /const HERALD = 155;/);
   assert.match(js, /\[HERALD\]: 'Сурмач'/);
-  assert.match(js, /BELL, HERALD, PISTON,/);
+  assert.match(js, /BELL, HERALD, /);
   assert.match(js, /if \(id === HERALD\) \{\s*\n\s*\/\/ Процедурна іконка сурмача/);
   assert.match(js, /if \(id === HERALD\) \{\s*\n\s*placeHerald\(hit\);/);
 });
