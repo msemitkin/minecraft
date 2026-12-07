@@ -79,7 +79,7 @@ test('the mechanic remembers the weigher among its kinds', () => {
 test('weigher is in the build menu with a name, an icon and two achievements', () => {
   assert.match(js, /const WEIGHER = 153;/);
   assert.match(js, /\[WEIGHER\]: 'Вагар',/);
-  assert.match(js, /STOCK_SENSOR, WEIGHER, INVERTER/);
+  assert.match(js, /STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER/);
   assert.match(js, /if \(id === WEIGHER\) \{\s*\n\s*\/\/ Процедурна іконка вагаря/);
   assert.match(js, /id: 'weighed',/);
   assert.match(js, /id: 'fullmeasure',/);

@@ -1338,6 +1338,20 @@ const HERALD = 155;
 const LISTENER = 156;
 // Свисток — річ у торбі, друге плече слухача: ПКМ — свиснути хоч звідки
 const WHISTLE = 157;
+// Барометр — шостий автоматичний «вхід» мережі й перший ВІЩИЙ: та сама
+// кам'яна основа, що в датчика світла, але кристал-стрілка чує ТИСК.
+// Датчик каже «ніч УЖЕ настала», дощомір — «дощ УЖЕ йде», а барометр —
+// «негода ЩЕ ТІЛЬКИ насувається»: жереб наступного фронту кинутий
+// заздалегідь, і за BARO_LEAD секунд до бурі тиск падає — кристал
+// спалахує грозовим індиго й живить мережу, як важіль. Щойно впали
+// перші краплі, стрілка віддає вахту дощоміру: барометр віщує, дощомір
+// чує. ПКМ перемикає режим «затишшя» — сигнал, поки небо нічого не
+// віщує (сушарці сіна й сіножаті). Барометр + сурмач «тривога» —
+// штормове попередження, що кличе гравця з-за обрію; + защіпка +
+// заслінка — гребля, що зачиняється ДО зливи; + лампа — ґанок, що
+// світить назустріч бурі. Мережа чула теперішнє — тепер знає майбутнє.
+// Нове дієслово — віщувати.
+const BAROMETER = 158;
 const MASK_SEE_R = 6;          // радіус, з якого нечисть бачить гравця в масці (звично 26)
 const JACK_GUARD_R = 8;         // радіус відлякування нечисті ліхтарем (смолоскип — 7)
 const JACK_BLOOD_GUARD_R = 3.5; // кривавої ночі ліхтар тримає нечисть лише впритул
@@ -1614,6 +1628,7 @@ const BLOCK_NAMES = {
   [HERALD]: 'Сурмач',
   [LISTENER]: 'Слухач',
   [WHISTLE]: 'Свисток',
+  [BAROMETER]: 'Барометр',
   [BUTTON]: 'Кнопка',
   [LATCH]: 'Защіпка',
   [TURRET]: 'Стрілець',
@@ -1641,7 +1656,7 @@ const ALL_BLOCKS = [
   BUCKET, BOAT, LADDER, DOOR, FENCE, GATE, EGG, SIGN, RAIL, MINECART, CAMPFIRE,
   SNOWBALL, STARBLOCK, TREASURE, BEEHIVE, BONEMEAL, SCARECROW, ANVIL, LEASH,
   GRAPPLE, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
-  LEVER, WIRE, LAMP, SENSOR, RAIN_SENSOR, LIFE_SENSOR, EAR, STOCK_SENSOR, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
+  LEVER, WIRE, LAMP, SENSOR, RAIN_SENSOR, LIFE_SENSOR, EAR, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
   STICKY_PISTON, FAN, SLUICE, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
   SWITCH_RAIL,
   FLOWER_POPPY, FLOWER_DANDELION, FLOWER_CORNFLOWER,
@@ -1904,7 +1919,8 @@ function saveGame() {
       // приходив»: після завантаження облога знову його покличе
       night: [nightNo, sinceBlood, bloodNight ? 1 : 0,
               warlordDone && !mobs.some((m) => m.type === 'warlord') ? 1 : 0],
-      weather: { state: weatherState, timer: weatherTimer, intensity: weatherIntensity },
+      weather: { state: weatherState, timer: weatherTimer, intensity: weatherIntensity,
+                 next: stormAhead ? 'storm' : 'clear' },
       torches: [...torches.values()].map((t) => [t.x, t.y, t.z, t.face, t.dx, t.dz]),
       crops: [...crops.values()].map((c) => [c.x, c.y, c.z, c.stage, +c.growth.toFixed(2), c.sown ? 1 : 0]),
       saplings: [...saplings.values()].map((s) => [s.x, s.y, s.z, +s.growth.toFixed(2)]),
@@ -14554,7 +14570,7 @@ if (savedGame && Array.isArray(savedGame.lamps)) {
 // Комірник (kind 4) — теж: бірюзовий кристал-скарбничка чує ДОБРО в
 // скринях упритул (сусідні клітинки, і по діагоналі теж) — сигнал, поки
 // на полицях є хоч один предмет (режим «достаток»/«нестача»).
-const SENSOR_MAX = 32;                 // межа (спільна з дощоміром, чуйником, вухом і комірником), щоб збереження не розросталося
+const SENSOR_MAX = 32;                 // межа (спільна з дощоміром, чуйником, вухом, комірником і барометром), щоб збереження не розросталося
 const SENSOR_DAY_T = 0.15;             // поріг сонця: вище — «день» (як павуки)
 const sensorKey = leverKey;
 
@@ -14609,6 +14625,15 @@ const STOCK_FULL_ON_MAT = new THREE.MeshLambertMaterial({
 const STOCK_LACK_MAT = new THREE.MeshLambertMaterial({ color: 0x8a5a4e });
 const STOCK_LACK_ON_MAT = new THREE.MeshLambertMaterial({
   color: 0xffbfa8, emissive: 0xcc5a2a, emissiveIntensity: 0.9 });
+// Барометр (kind 5) — той самий прилад, але кристал-стрілка чує тиск:
+// режим «негода йде» — грозовий індиго, режим «затишшя» — світла лазур;
+// активний стан — засвічений варіант того самого кольору
+const BARO_STORM_MAT = new THREE.MeshLambertMaterial({ color: 0x46508a });
+const BARO_STORM_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0xaab8ff, emissive: 0x3a50cc, emissiveIntensity: 0.9 });
+const BARO_CALM_MAT = new THREE.MeshLambertMaterial({ color: 0x6d9ab0 });
+const BARO_CALM_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0xcfeaff, emissive: 0x4a9acc, emissiveIntensity: 0.9 });
 
 function makeSensorModel() {
   const g = new THREE.Group();
@@ -14625,6 +14650,16 @@ function makeSensorModel() {
 // приладом — під дахом чаша суха, навіс чесно «вимикає» прилад
 const rainOverhead = (s) =>
   weatherState !== 'clear' && skyOpenAt(s.x, s.y + 1, s.z);
+
+// Скільки секунд до фронту негоди барометр чує падіння тиску
+const BARO_LEAD = 25;
+
+// Чи падає тиск: світ ясний, жереб наступного фронту вже кинутий на
+// негоду (stormAhead — погодна машина кидає його заздалегідь) і фронт
+// ближче за BARO_LEAD секунд. Щойно впали перші краплі — стрілка віддає
+// вахту дощоміру: барометр віщує лише те, чого ще не видно
+const pressureFalling = () =>
+  weatherState === 'clear' && stormAhead && weatherTimer <= BARO_LEAD;
 
 // Радіус, у якому чуйник чує живе (по горизонталі; по вертикалі — вужче,
 // щоб істота поверхом вище не смикала кристал крізь стелю)
@@ -14693,8 +14728,11 @@ function stockNearby(s) {
 // 1 — ніч); дощомір (kind 1) — опади на чаші (mode 0 — дощ, 1 — ясно);
 // чуйник (kind 2) — істоти поруч (mode 0 — живе, 1 — пустка);
 // вухо (kind 3) — недавня луна (mode 0 — луна, 1 — тиша);
-// комірник (kind 4) — добро в скрині поруч (mode 0 — достаток, 1 — нестача)
-const sensorActive = (s) => s.kind === 4
+// комірник (kind 4) — добро в скрині поруч (mode 0 — достаток, 1 — нестача);
+// барометр (kind 5) — тиск перед фронтом (mode 0 — негода йде, 1 — затишшя)
+const sensorActive = (s) => s.kind === 5
+  ? (s.mode === 1 ? !pressureFalling() : pressureFalling())
+  : s.kind === 4
   ? (s.mode === 1 ? !stockNearby(s).goods : stockNearby(s).goods)
   : s.kind === 3
   ? (s.mode === 1 ? s.heardT <= 0 : s.heardT > 0)
@@ -14706,6 +14744,12 @@ const sensorActive = (s) => s.kind === 4
 
 // Кристал міняє колір за видом, режимом і станом
 function applySensorLook(s) {
+  if (s.kind === 5) {
+    s.eye.material = s.mode === 1
+      ? (s.active ? BARO_CALM_ON_MAT : BARO_CALM_MAT)
+      : (s.active ? BARO_STORM_ON_MAT : BARO_STORM_MAT);
+    return;
+  }
   if (s.kind === 4) {
     s.eye.material = s.mode === 1
       ? (s.active ? STOCK_LACK_ON_MAT : STOCK_LACK_MAT)
@@ -14744,7 +14788,7 @@ function addSensor(x, y, z, mode = 0, kind = 0) {
   g.position.set(x + 0.5, y, z + 0.5);
   scene.add(g);
   const s = { x, y, z, group: g, eye, mode: mode === 1 ? 1 : 0,
-              kind: kind >= 1 && kind <= 4 ? kind : 0, active: null,
+              kind: kind >= 1 && kind <= 5 ? kind : 0, active: null,
               heardT: 0, heardD: 0, heardKind: null };
   applySensorLook(s);
   sensors.set(key, s);
@@ -14773,14 +14817,15 @@ function breakSensor(key) {
 // kind 1 — дощомір: та сама основа, але кристал-чаша чує опади;
 // kind 2 — чуйник: кристал-серце чує істот поруч;
 // kind 3 — вухо: кристал-вушко чує звук околиці;
-// kind 4 — комірник: кристал-скарбничка чує добро в скринях упритул
+// kind 4 — комірник: кристал-скарбничка чує добро в скринях упритул;
+// kind 5 — барометр: кристал-стрілка чує тиск, що падає перед негодою
 function placeSensor(hit, kind = 0) {
   const [x, y, z] = hit.prev;
   if (!powerCellFree(x, y, z)) return false;
   if (!addSensor(x, y, z, 0, kind)) return false;
   Sound.place(GLASS);
   spawnParticles(x + 0.5, y + 0.25, z + 0.5,
-    new THREE.Color(kind === 4 ? 0x3e8a8a : kind === 3 ? 0x6a4e8a : kind === 2 ? 0x8a3e5e : kind === 1 ? 0x3e6d8a : 0xb08a3e), 6,
+    new THREE.Color(kind === 5 ? 0x46508a : kind === 4 ? 0x3e8a8a : kind === 3 ? 0x6a4e8a : kind === 2 ? 0x8a3e5e : kind === 1 ? 0x3e6d8a : 0xb08a3e), 6,
     { radius: 0.25, speed: 1.3, upBias: 0.4, life: 0.4, size: 0.08, gravity: 10 });
   return true;
 }
@@ -14792,7 +14837,9 @@ function toggleSensorMode(s) {
   s.active = null;
   applySensorLook(s);
   Sound.lever(s.mode === 1);
-  const sparkColor = s.kind === 4
+  const sparkColor = s.kind === 5
+    ? (s.mode === 1 ? 0xcfeaff : 0xaab8ff)
+    : s.kind === 4
     ? (s.mode === 1 ? 0xffbfa8 : 0xa8fff0)
     : s.kind === 3
     ? (s.mode === 1 ? 0xdde4f0 : 0xd8b8ff)
@@ -14803,7 +14850,11 @@ function toggleSensorMode(s) {
     : (s.mode === 1 ? 0xa8c4ff : 0xffe08a);
   spawnParticles(s.x + 0.5, s.y + 0.3, s.z + 0.5, new THREE.Color(sparkColor), 4,
     { radius: 0.15, speed: 0.9, upBias: 0.8, life: 0.4, size: 0.07, gravity: 2 });
-  flashItemName(s.kind === 4
+  flashItemName(s.kind === 5
+    ? (s.mode === 1
+      ? '🌤 Барометр: режим «затишшя» — сигнал, поки небо нічого не віщує'
+      : '📉 Барометр: режим «негода йде» — сигнал, коли тиск падає перед бурею')
+    : s.kind === 4
     ? (s.mode === 1
       ? '🕳️ Комірник: режим «нестача» — сигнал, коли полиці порожні'
       : '🧺 Комірник: режим «достаток» — сигнал, поки в скрині поруч є добро')
@@ -14868,7 +14919,9 @@ function updateSensors(dt) {
     applySensorLook(s);
     Sound.sensor(now);
     if (now) {
-      const sparkColor = s.kind === 4
+      const sparkColor = s.kind === 5
+        ? (s.mode === 1 ? 0xcfeaff : 0xaab8ff)
+        : s.kind === 4
         ? (s.mode === 1 ? 0xffbfa8 : 0xa8fff0)
         : s.kind === 3
         ? (s.mode === 1 ? 0xdde4f0 : 0xd8b8ff)
@@ -14885,7 +14938,7 @@ function updateSensors(dt) {
       for (const n of struck) strikeNote(n);
       igniteTntAround(s.x, s.y, s.z);
       if (sensorFeedsNetwork(s)) {
-        unlockAch(s.kind === 4 ? 'stocksense' : s.kind === 3 ? 'earwire' : s.kind === 2 ? 'lifesense' : s.kind === 1 ? 'raingauge' : 'sensor');
+        unlockAch(s.kind === 5 ? 'barometer' : s.kind === 4 ? 'stocksense' : s.kind === 3 ? 'earwire' : s.kind === 2 ? 'lifesense' : s.kind === 1 ? 'raingauge' : 'sensor');
       }
       // Комірник у режимі «нестача» здійняв сигнал над СПРАВЖНЬОЮ порожньою
       // скринею (а не над голою землею) — засіка показала дно
@@ -38503,6 +38556,13 @@ function placeBlock() {
     return;
   }
 
+  // Барометр — шостий автоматичний вхід і перший віщий: живить мережу,
+  // поки тиск падає перед негодою, якої ще не видно
+  if (id === BAROMETER) {
+    placeSensor(hit, 5);
+    return;
+  }
+
   // Інвертор — логічний елемент мережі: віддає протилежне до входу позаду
   if (id === INVERTER) {
     placeInverter(hit);
@@ -39316,6 +39376,12 @@ let weatherState = _isWeather(_savedW?.state) ? _savedW.state : 'clear';
 let weatherTimer = Number.isFinite(_savedW?.timer) ? _savedW.timer : 12 + Math.random() * 25;
 let weatherIntensity = Number.isFinite(_savedW?.intensity)
   ? THREE.MathUtils.clamp(_savedW.intensity, 0, 1) : 0;
+// Жереб НАСТУПНОГО фронту кинутий заздалегідь — щоб барометр мав що
+// чути: поки ясно, stormAhead каже, чи прийде негода, коли таймер
+// дійде нуля. Зберігається з погодою; старий сейв без поля кидає жереб
+// наново при завантаженні — прогноз не вигадується, а народжується
+let stormAhead = _savedW?.next === 'storm' ||
+  (_savedW?.next !== 'clear' && Math.random() < 0.55);
 let weatherDark = 0;           // затемнення світла/неба від негоди
 let skyFlash = 0;              // спалах блискавки (0..1, швидко згасає)
 let lightningTimer = 6 + Math.random() * 14;
@@ -39354,16 +39420,28 @@ function skyIsOpenAbove() {
 // Зміна погоди: з «ясно» — шанс негоди (дощ унизу / сніг високо), з негоди — до ясного
 function pickWeather() {
   if (weatherState === 'clear') {
-    if (Math.random() < 0.55) {
+    // Жереб цього фронту кинуто заздалегідь (stormAhead) — барометр
+    // чесно чув, що насувається; шанси ті самі, що й були (0.55)
+    if (stormAhead) {
+      // Прогноз справдився: негода прийшла, поки кристал барометра ще
+      // світився віщуванням (режим «негода йде»)
+      for (const s of sensors.values()) {
+        if (s.kind === 5 && s.mode === 0 && s.active) {
+          unlockAch('truestorm');
+          break;
+        }
+      }
       weatherState = player.pos.y >= SNOW_LINE ? 'snow' : 'rain';
       weatherTimer = 30 + Math.random() * 70;
       lightningTimer = 6 + Math.random() * 14;
     } else {
       weatherTimer = 40 + Math.random() * 80;
+      stormAhead = Math.random() < 0.55;   // новий жереб на новий ясний відтинок
     }
   } else {
     weatherState = 'clear';
     weatherTimer = 50 + Math.random() * 110;
+    stormAhead = Math.random() < 0.55;     // жереб фронту після затишшя
   }
 }
 
@@ -41321,6 +41399,34 @@ function drawBlockIcon(canvas, id) {
     ctx.fillStyle = '#57c9b0';                 // іскра чуття до кристала
     ctx.fillRect(7, 4, 1, 1);
     ctx.fillRect(6, 5, 1, 1);
+    return;
+  }
+  if (id === BAROMETER) {
+    // Процедурна іконка барометра: кам'яна основа, індиговий
+    // кристал-стрілка, що хилиться вниз, і грозова хмарка над обрієм —
+    // негода, якої ще не видно, але тиск уже чує
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.fillStyle = '#565d66';                 // тінь під основою
+    ctx.fillRect(2, 14, 12, 1);
+    ctx.fillStyle = '#6f7680';                 // кам'яна основа
+    ctx.fillRect(2, 12, 12, 2);
+    ctx.fillStyle = '#4a4f57';                 // темна оправа
+    ctx.fillRect(3, 10, 10, 2);
+    ctx.fillStyle = '#46508a';                 // кристал-стрілка
+    ctx.fillRect(4, 7, 8, 3);
+    ctx.fillStyle = '#aab8ff';                 // відблиск кристала
+    ctx.fillRect(5, 7, 3, 1);
+    ctx.fillStyle = '#d8dce8';                 // стрілка тиску, що падає
+    ctx.fillRect(6, 4, 1, 1);
+    ctx.fillRect(7, 5, 1, 1);
+    ctx.fillRect(8, 6, 1, 1);
+    ctx.fillStyle = '#5a6475';                 // грозова хмарка над обрієм
+    ctx.fillRect(10, 2, 4, 2);
+    ctx.fillRect(11, 1, 2, 1);
+    ctx.fillStyle = '#e8c437';                 // блискавка з хмарки
+    ctx.fillRect(12, 4, 1, 1);
+    ctx.fillRect(11, 5, 1, 1);
     return;
   }
   if (id === INVERTER) {
@@ -44647,6 +44753,8 @@ const ACHIEVEMENTS = [
   { id: 'nightwatch',  icon: '🌆', title: 'Вечірня варта',      desc: 'Лампа засвітилася від датчика в темряві' },
   { id: 'raingauge',   icon: '☔', title: 'Синоптик',           desc: 'Дощомір сам подав сигнал у мережу' },
   { id: 'stormbell',   icon: '⛈', title: 'Штормове попередження', desc: 'Нотний блок задзвонив від дощоміра' },
+  { id: 'barometer',   icon: '📉', title: 'Віщун',              desc: 'Барометр сам подав сигнал у мережу — тиск упав перед бурею' },
+  { id: 'truestorm',   icon: '🌩', title: 'Справджений прогноз', desc: 'Негода прийшла, поки кристал барометра ще світився віщуванням' },
   { id: 'invert',      icon: '🔀', title: 'Сигнал навпаки',     desc: 'Інвертор перекрив сигнал: на вході є — на виході нема' },
   { id: 'blinker',     icon: '🔁', title: 'Мигалка',            desc: 'Зациклений інвертор сам заблимав сигналом' },
   { id: 'relay',       icon: '⏳', title: 'Ретранслятор',       desc: 'Повторювач прийняв сигнал і доніс його далі крізь витримку' },
@@ -47105,9 +47213,10 @@ window.MCDebug = {
   get sensorInfo() {
     return [...sensors.values()].map((s) =>
       ({ x: s.x, y: s.y, z: s.z,
-         kind: s.kind === 4 ? 'комірник' : s.kind === 3 ? 'вухо'
+         kind: s.kind === 5 ? 'барометр' : s.kind === 4 ? 'комірник' : s.kind === 3 ? 'вухо'
              : s.kind === 2 ? 'чуйник' : s.kind === 1 ? 'дощомір' : 'світло',
-         mode: s.kind === 4 ? (s.mode === 1 ? 'нестача' : 'достаток')
+         mode: s.kind === 5 ? (s.mode === 1 ? 'затишшя' : 'негода йде')
+             : s.kind === 4 ? (s.mode === 1 ? 'нестача' : 'достаток')
              : s.kind === 3 ? (s.mode === 1 ? 'тиша' : 'луна')
              : s.kind === 2 ? (s.mode === 1 ? 'пустка' : 'живе')
              : s.kind === 1 ? (s.mode === 1 ? 'ясно' : 'дощ')
@@ -47153,6 +47262,24 @@ window.MCDebug = {
   stockInfo: () => [...sensors.values()].filter((s) => s.kind === 4).map((s) =>
     ({ x: s.x, y: s.y, z: s.z, mode: s.mode, active: s.active,
        ...stockNearby(s) })),
+  // Барометр і прогноз (для тестів)
+  giveBarometer: () => { assignBlockToSlot(BAROMETER); return BLOCK_NAMES[BAROMETER]; },
+  placeBarometerAt: (x, y, z, mode = 0) => {
+    if (!placeSensor({ prev: [x, y, z] }, 5)) return false;
+    if (mode === 1) toggleSensorMode(sensors.get(sensorKey(x, y, z)));
+    return true;
+  },
+  baroInfo: () => [...sensors.values()].filter((s) => s.kind === 5).map((s) =>
+    ({ x: s.x, y: s.y, z: s.z, mode: s.mode, active: s.active,
+       falling: pressureFalling() })),
+  // Поставити прогноз руками: ясно зараз, негода (чи ні) за inSec секунд
+  setForecast: (storm = true, inSec = 10) => {
+    weatherState = 'clear';
+    weatherIntensity = 0;
+    weatherTimer = Math.max(1, +inSec || 10);
+    stormAhead = !!storm;
+    return `${storm ? 'негода' : 'ясно'} через ${weatherTimer} с`;
+  },
   setWeather: (state = 'rain', dur = 60) => {
     if (state !== 'rain' && state !== 'snow' && state !== 'clear') return false;
     weatherState = state;
