@@ -48,9 +48,10 @@ test('the projector turns a quarter only when the road is folded', () => {
 test('position, direction and the laid panels ride into the save', () => {
   assert.match(js, /bridges: \[\.\.\.bridges\.values\(\)\]\.map\(\(b\) =>\s*\n\s*\[b\.x, b\.y, b\.z, b\.fx, b\.fz, b\.len \| 0\]\),/);
   assert.match(js, /if \(savedGame && Array\.isArray\(savedGame\.bridges\)\) \{/);
-  // відновлені плити перевіряють клітинки чесно й без звуку, іскор
-  // і досягнення — простелене не вигадується наново
-  assert.match(js, /if \(!pistonDestFree\(px, py, pz\)\) break;\s*\n\s*spawnBridgePanel\(b, true\);/);
+  // відновлені плити перевіряють вокселі легкою рукою (повна перевірка
+  // клітинок чекає реєстрів, яких при завантаженні ще нема) і лягають
+  // без звуку, іскор і досягнення — простелене не вигадується наново
+  assert.match(js, /if \(py < 0 \|\| py >= HEIGHT \|\| blockAt\(px, py, pz\) !== AIR \|\|\s*\n\s*bridgePanels\.has\(bridgeKey\(px, py, pz\)\)\) break;\s*\n\s*spawnBridgePanel\(b, true\);/);
   assert.match(js, /function spawnBridgePanel\(b, quiet = false\) \{/);
 });
 

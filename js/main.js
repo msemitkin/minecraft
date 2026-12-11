@@ -17934,9 +17934,14 @@ function addBridge(x, y, z, fx = 1, fz = 0, len = 0) {
   applyBridgeFacing(b);
   bridges.set(key, b);
   len = Math.max(0, Math.min(BRIDGE_SPAN, len | 0));
+  // Відновлення плит перевіряє вокселі легкою рукою: повна перевірка
+  // клітинок (pistonDestFree) чекає реєстрів, яких при завантаженні
+  // сейву ще нема — а блок чи чужа плита в клітинці чесно уривають
+  // дорогу і тут; перший же тик дорівняє решту
   for (let i = 1; i <= len; i++) {
     const [px, py, pz] = bridgePanelCell(b, i);
-    if (!pistonDestFree(px, py, pz)) break;
+    if (py < 0 || py >= HEIGHT || blockAt(px, py, pz) !== AIR ||
+        bridgePanels.has(bridgeKey(px, py, pz))) break;
     spawnBridgePanel(b, true);
   }
   refreshWiresAround(x, y, z);
