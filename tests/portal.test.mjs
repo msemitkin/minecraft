@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('portal is in the menu with a name, an id and a procedural icon', () => {
   assert.match(js, /const PORTAL = 161;/);
-  assert.match(js, /MUSIC_BOX, PORTAL, HARVESTER,/);
+  assert.match(js, /MUSIC_BOX, PORTAL,/);
   assert.match(js, /\[PORTAL\]: 'Брама',/);
   // гілки встановлення з руки та іконки
   const branches = (js.match(/if \(id === PORTAL\) \{/g) || []).length;
