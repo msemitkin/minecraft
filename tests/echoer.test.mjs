@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('echoer is in the menu with a name, an id and a procedural icon', () => {
   assert.match(js, /const ECHOER = 164;/);
-  assert.match(js, /BRIDGE, RAINCALLER, ECHOER, HARVESTER,/);
+  assert.match(js, /BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER,/);
   assert.match(js, /\[ECHOER\]: 'Відлунник',/);
   // гілки встановлення з руки та іконки
   const branches = (js.match(/if \(id === ECHOER\) \{/g) || []).length;
