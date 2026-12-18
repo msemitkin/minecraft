@@ -1444,6 +1444,14 @@ const KEYLOCK = 166;
 // кличе словом — а КУДИ йти, мандрівникові не казав ніхто: заблукалий
 // ішов навмання. Нове дієслово — вести додому.
 const BEACON = 167;
+// Лозоход: перший ПІДЗЕМНИЙ вхід мережі — рогата ліщинова лоза на
+// кам'яній основі, що ЧУЄ РУДУ КРІЗЬ КАМІНЬ. Мережа знала все про небо
+// (барометр), двір (чуйник, вухо) і комору (комірник) — а про надра під
+// ногами нічого: рудокопку ставили наосліп, жили шукали кайлом навмання.
+// Поки в товщі під лозоходом лежить вугілля, залізо, золото чи алмаз —
+// лоза здригається й живить мережу, як важіль. Нове дієслово — чути
+// сховане.
+const DIVINER = 168;
 const MASK_SEE_R = 6;          // радіус, з якого нечисть бачить гравця в масці (звично 26)
 const JACK_GUARD_R = 8;         // радіус відлякування нечисті ліхтарем (смолоскип — 7)
 const JACK_BLOOD_GUARD_R = 3.5; // кривавої ночі ліхтар тримає нечисть лише впритул
@@ -1668,6 +1676,7 @@ const BLOCK_NAMES = {
   [PHOTOGRAPHER]: 'Світлописець',
   [KEYLOCK]: 'Ключник',
   [BEACON]: 'Маяк',
+  [DIVINER]: 'Лозоход',
   [SLUICE]: 'Шлюз',
   [HARVESTER]: 'Жниварка',
   [FEEDER]: 'Годівниця',
@@ -1757,7 +1766,7 @@ const ALL_BLOCKS = [
   BUCKET, BOAT, LADDER, DOOR, FENCE, GATE, EGG, SIGN, RAIL, MINECART, CAMPFIRE,
   SNOWBALL, STARBLOCK, TREASURE, BEEHIVE, BONEMEAL, SCARECROW, ANVIL, LEASH,
   GRAPPLE, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
-  LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, EAR, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
+  LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
   STICKY_PISTON, FAN, MORTAR, SLUICE, MUSIC_BOX, PORTAL, BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
   SWITCH_RAIL,
   FLOWER_POPPY, FLOWER_DANDELION, FLOWER_CORNFLOWER,
@@ -15090,7 +15099,7 @@ if (savedGame && Array.isArray(savedGame.beacons)) {
 // Комірник (kind 4) — теж: бірюзовий кристал-скарбничка чує ДОБРО в
 // скринях упритул (сусідні клітинки, і по діагоналі теж) — сигнал, поки
 // на полицях є хоч один предмет (режим «достаток»/«нестача»).
-const SENSOR_MAX = 32;                 // межа (спільна з дощоміром, чуйником, вухом, комірником і барометром), щоб збереження не розросталося
+const SENSOR_MAX = 32;                 // межа (спільна з дощоміром, чуйником, вухом, комірником, барометром і лозоходом), щоб збереження не розросталося
 const SENSOR_DAY_T = 0.15;             // поріг сонця: вище — «день» (як павуки)
 const sensorKey = leverKey;
 
@@ -15154,6 +15163,14 @@ const BARO_STORM_ON_MAT = new THREE.MeshLambertMaterial({
 const BARO_CALM_MAT = new THREE.MeshLambertMaterial({ color: 0x6d9ab0 });
 const BARO_CALM_ON_MAT = new THREE.MeshLambertMaterial({
   color: 0xcfeaff, emissive: 0x4a9acc, emissiveIntensity: 0.9 });
+// Лозоход: лоза деревно-бурштинова — тьмяна над глухою породою, палає
+// теплим золотом над жилою; обернений режим «глухо» — землисто-сірий
+const DIV_VEIN_MAT = new THREE.MeshLambertMaterial({ color: 0x8a6a3e });
+const DIV_VEIN_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0xffdf8a, emissive: 0xcc8a2e, emissiveIntensity: 0.9 });
+const DIV_BARE_MAT = new THREE.MeshLambertMaterial({ color: 0x6e6a5c });
+const DIV_BARE_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0xe0dcc8, emissive: 0x8a8468, emissiveIntensity: 0.9 });
 
 function makeSensorModel() {
   const g = new THREE.Group();
@@ -15180,6 +15197,38 @@ const BARO_LEAD = 25;
 // вахту дощоміру: барометр віщує лише те, чого ще не видно
 const pressureFalling = () =>
   weatherState === 'clear' && stormAhead && weatherTimer <= BARO_LEAD;
+
+// На скільки блоків углиб лозоход чує руду (від блоку під основою) і
+// в якому колі по горизонталі (±1 — та сама «впритул» клітинка, що в
+// комірника зі скринями)
+const DIVINER_DEPTH = 6;
+const DIVINER_SIDE = 1;
+
+// Чи є руда в товщі під лозоходом: стовп 3×3 углиб на DIVINER_DEPTH
+// блоків від опори. Лоза пам'ятає найкоштовнішу знахідку (s.oreId —
+// вугілля < залізо < золото < алмаз, їхні id зростають у цьому ж
+// порядку) і її глибину (s.oreD, блоків під опорою) — для досягнень і
+// дебагу. Ставлена з меню руда для лози справжня: лоза чує камінь, а не
+// родовід. Скан щотика — так само комірник щотика перебирає скрині
+function oreBelow(s) {
+  let best = 0, bestD = 0;
+  for (let d = 1; d <= DIVINER_DEPTH; d++) {
+    const yy = s.y - 1 - d;
+    if (yy < 0) break;
+    for (let dx = -DIVINER_SIDE; dx <= DIVINER_SIDE; dx++) {
+      for (let dz = -DIVINER_SIDE; dz <= DIVINER_SIDE; dz++) {
+        const id = blockAt(s.x + dx, yy, s.z + dz);
+        if (id >= COAL && id <= DIAMOND && id > best) {
+          best = id;
+          bestD = d;
+        }
+      }
+    }
+  }
+  s.oreId = best || null;
+  s.oreD = best ? bestD : 0;
+  return best > 0;
+}
 
 // Радіус, у якому чуйник чує живе (по горизонталі; по вертикалі — вужче,
 // щоб істота поверхом вище не смикала кристал крізь стелю)
@@ -15249,9 +15298,12 @@ function stockNearby(s) {
 // чуйник (kind 2) — істоти поруч (mode 0 — живе, 1 — пустка);
 // вухо (kind 3) — недавня луна (mode 0 — луна, 1 — тиша);
 // комірник (kind 4) — добро в скрині поруч (mode 0 — достаток, 1 — нестача);
-// барометр (kind 5) — тиск перед фронтом (mode 0 — негода йде, 1 — затишшя)
+// барометр (kind 5) — тиск перед фронтом (mode 0 — негода йде, 1 — затишшя);
+// лозоход (kind 6) — руда в товщі під ним (mode 0 — жила, 1 — глухо)
 const sensorActive = (s) => s.kind === 5
   ? (s.mode === 1 ? !pressureFalling() : pressureFalling())
+  : s.kind === 6
+  ? (s.mode === 1 ? !oreBelow(s) : oreBelow(s))
   : s.kind === 4
   ? (s.mode === 1 ? !stockNearby(s).goods : stockNearby(s).goods)
   : s.kind === 3
@@ -15268,6 +15320,12 @@ function applySensorLook(s) {
     s.eye.material = s.mode === 1
       ? (s.active ? BARO_CALM_ON_MAT : BARO_CALM_MAT)
       : (s.active ? BARO_STORM_ON_MAT : BARO_STORM_MAT);
+    return;
+  }
+  if (s.kind === 6) {
+    s.eye.material = s.mode === 1
+      ? (s.active ? DIV_BARE_ON_MAT : DIV_BARE_MAT)
+      : (s.active ? DIV_VEIN_ON_MAT : DIV_VEIN_MAT);
     return;
   }
   if (s.kind === 4) {
@@ -15308,8 +15366,8 @@ function addSensor(x, y, z, mode = 0, kind = 0) {
   g.position.set(x + 0.5, y, z + 0.5);
   scene.add(g);
   const s = { x, y, z, group: g, eye, mode: mode === 1 ? 1 : 0,
-              kind: kind >= 1 && kind <= 5 ? kind : 0, active: null,
-              heardT: 0, heardD: 0, heardKind: null };
+              kind: kind >= 1 && kind <= 6 ? kind : 0, active: null,
+              heardT: 0, heardD: 0, heardKind: null, oreId: null, oreD: 0 };
   applySensorLook(s);
   sensors.set(key, s);
   refreshWiresAround(x, y, z);
@@ -15338,14 +15396,15 @@ function breakSensor(key) {
 // kind 2 — чуйник: кристал-серце чує істот поруч;
 // kind 3 — вухо: кристал-вушко чує звук околиці;
 // kind 4 — комірник: кристал-скарбничка чує добро в скринях упритул;
-// kind 5 — барометр: кристал-стрілка чує тиск, що падає перед негодою
+// kind 5 — барометр: кристал-стрілка чує тиск, що падає перед негодою;
+// kind 6 — лозоход: рогата лоза чує руду крізь камінь під собою
 function placeSensor(hit, kind = 0) {
   const [x, y, z] = hit.prev;
   if (!powerCellFree(x, y, z)) return false;
   if (!addSensor(x, y, z, 0, kind)) return false;
   Sound.place(GLASS);
   spawnParticles(x + 0.5, y + 0.25, z + 0.5,
-    new THREE.Color(kind === 5 ? 0x46508a : kind === 4 ? 0x3e8a8a : kind === 3 ? 0x6a4e8a : kind === 2 ? 0x8a3e5e : kind === 1 ? 0x3e6d8a : 0xb08a3e), 6,
+    new THREE.Color(kind === 6 ? 0x8a6a3e : kind === 5 ? 0x46508a : kind === 4 ? 0x3e8a8a : kind === 3 ? 0x6a4e8a : kind === 2 ? 0x8a3e5e : kind === 1 ? 0x3e6d8a : 0xb08a3e), 6,
     { radius: 0.25, speed: 1.3, upBias: 0.4, life: 0.4, size: 0.08, gravity: 10 });
   return true;
 }
@@ -15357,7 +15416,9 @@ function toggleSensorMode(s) {
   s.active = null;
   applySensorLook(s);
   Sound.lever(s.mode === 1);
-  const sparkColor = s.kind === 5
+  const sparkColor = s.kind === 6
+    ? (s.mode === 1 ? 0xe0dcc8 : 0xffdf8a)
+    : s.kind === 5
     ? (s.mode === 1 ? 0xcfeaff : 0xaab8ff)
     : s.kind === 4
     ? (s.mode === 1 ? 0xffbfa8 : 0xa8fff0)
@@ -15370,7 +15431,11 @@ function toggleSensorMode(s) {
     : (s.mode === 1 ? 0xa8c4ff : 0xffe08a);
   spawnParticles(s.x + 0.5, s.y + 0.3, s.z + 0.5, new THREE.Color(sparkColor), 4,
     { radius: 0.15, speed: 0.9, upBias: 0.8, life: 0.4, size: 0.07, gravity: 2 });
-  flashItemName(s.kind === 5
+  flashItemName(s.kind === 6
+    ? (s.mode === 1
+      ? '🪨 Лозоход: режим «глухо» — сигнал, поки в товщі під ним нема руди'
+      : '🪄 Лозоход: режим «жила» — сигнал, поки лоза чує руду крізь камінь')
+    : s.kind === 5
     ? (s.mode === 1
       ? '🌤 Барометр: режим «затишшя» — сигнал, поки небо нічого не віщує'
       : '📉 Барометр: режим «негода йде» — сигнал, коли тиск падає перед бурею')
@@ -15430,6 +15495,12 @@ function updateSensors(dt) {
       if (soundPings.length > 0 && earHears(s)) s.heardT = EAR_HOLD;
     }
     const now = sensorActive(s);
+    // Лозоход чує алмазну жилу (режим «жила») — знахідка, не фронт:
+    // алмаз може відкритися й під уже співочою лозою (глибша жила,
+    // вийнятий камінь) — досягнення не чекає нового спрацювання
+    if (s.kind === 6 && s.mode === 0 && now && s.oreId === DIAMOND) {
+      unlockAch('deepgleam');
+    }
     if (s.active === null) {           // перший замір — тихо
       s.active = now;
       applySensorLook(s);
@@ -15440,7 +15511,9 @@ function updateSensors(dt) {
     applySensorLook(s);
     Sound.sensor(now);
     if (now) {
-      const sparkColor = s.kind === 5
+      const sparkColor = s.kind === 6
+        ? (s.mode === 1 ? 0xe0dcc8 : 0xffdf8a)
+        : s.kind === 5
         ? (s.mode === 1 ? 0xcfeaff : 0xaab8ff)
         : s.kind === 4
         ? (s.mode === 1 ? 0xffbfa8 : 0xa8fff0)
@@ -15459,7 +15532,8 @@ function updateSensors(dt) {
       for (const n of struck) strikeNote(n);
       igniteTntAround(s.x, s.y, s.z);
       if (sensorFeedsNetwork(s)) {
-        unlockAch(s.kind === 5 ? 'barometer' : s.kind === 4 ? 'stocksense' : s.kind === 3 ? 'earwire' : s.kind === 2 ? 'lifesense' : s.kind === 1 ? 'raingauge' : 'sensor');
+        if (s.kind === 6) unlockAch('diviner');
+        else unlockAch(s.kind === 5 ? 'barometer' : s.kind === 4 ? 'stocksense' : s.kind === 3 ? 'earwire' : s.kind === 2 ? 'lifesense' : s.kind === 1 ? 'raingauge' : 'sensor');
       }
       // Комірник у режимі «нестача» здійняв сигнал над СПРАВЖНЬОЮ порожньою
       // скринею (а не над голою землею) — засіка показала дно
@@ -41517,6 +41591,13 @@ function placeBlock() {
     return;
   }
 
+  // Лозоход — сьомий автоматичний вхід і перший підземний: живить мережу,
+  // поки чує руду крізь камінь у товщі під собою
+  if (id === DIVINER) {
+    placeSensor(hit, 6);
+    return;
+  }
+
   // Інвертор — логічний елемент мережі: віддає протилежне до входу позаду
   if (id === INVERTER) {
     placeInverter(hit);
@@ -44435,6 +44516,31 @@ function drawBlockIcon(canvas, id) {
     ctx.fillStyle = '#e8c437';                 // блискавка з хмарки
     ctx.fillRect(12, 4, 1, 1);
     ctx.fillRect(11, 5, 1, 1);
+    return;
+  }
+  if (id === DIVINER) {
+    // Процедурна іконка лозохода: кам'яна основа, рогата ліщинова лоза
+    // та золота іскра жили, що просвічує крізь камінь під основою
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.fillStyle = '#565d66';                 // тінь під основою
+    ctx.fillRect(2, 14, 12, 1);
+    ctx.fillStyle = '#6f7680';                 // кам'яна основа
+    ctx.fillRect(2, 12, 12, 2);
+    ctx.fillStyle = '#4a4f57';                 // темна оправа
+    ctx.fillRect(5, 10, 6, 2);
+    ctx.fillStyle = '#8a6a3e';                 // держак лози
+    ctx.fillRect(7, 6, 2, 4);
+    ctx.fillRect(5, 4, 1, 2);                  // ліве плече рогатини
+    ctx.fillRect(6, 5, 1, 1);
+    ctx.fillRect(10, 4, 1, 2);                 // праве плече рогатини
+    ctx.fillRect(9, 5, 1, 1);
+    ctx.fillStyle = '#ffdf8a';                 // кінчики лози палають
+    ctx.fillRect(5, 3, 1, 1);
+    ctx.fillRect(10, 3, 1, 1);
+    ctx.fillStyle = '#e8c437';                 // золота жила крізь камінь
+    ctx.fillRect(4, 13, 2, 1);
+    ctx.fillRect(10, 12, 2, 1);
     return;
   }
   if (id === INVERTER) {
@@ -48010,6 +48116,8 @@ const ACHIEVEMENTS = [
   { id: 'keyopen',     icon: '🚪', title: 'Свій!',               desc: 'Ключник впізнав умовний стук і відчинив мережу — чужому так не постукати' },
   { id: 'beacon',      icon: '🗼', title: 'Вогонь у небі',       desc: 'Маяк засяяв від мережі під відкритим небом — двір видно з-за обрію' },
   { id: 'homebeam',    icon: '🧭', title: 'На вогонь',           desc: 'Побачив стовп маяка здалека й дійшов на нього додому' },
+  { id: 'diviner',     icon: '🪄', title: 'Лоза здригнулась',    desc: 'Лозоход сам подав сигнал у мережу — у товщі під ним жила' },
+  { id: 'deepgleam',   icon: '💎', title: 'Глибинний блиск',     desc: 'Лозоход почув алмазну жилу крізь камінь' },
   { id: 'invert',      icon: '🔀', title: 'Сигнал навпаки',     desc: 'Інвертор перекрив сигнал: на вході є — на виході нема' },
   { id: 'blinker',     icon: '🔁', title: 'Мигалка',            desc: 'Зациклений інвертор сам заблимав сигналом' },
   { id: 'relay',       icon: '⏳', title: 'Ретранслятор',       desc: 'Повторювач прийняв сигнал і доніс його далі крізь витримку' },
@@ -50469,12 +50577,14 @@ window.MCDebug = {
     return [...sensors.values()].map((s) =>
       ({ x: s.x, y: s.y, z: s.z,
          kind: s.kind === 5 ? 'барометр' : s.kind === 4 ? 'комірник' : s.kind === 3 ? 'вухо'
-             : s.kind === 2 ? 'чуйник' : s.kind === 1 ? 'дощомір' : 'світло',
+             : s.kind === 2 ? 'чуйник' : s.kind === 1 ? 'дощомір'
+             : s.kind === 6 ? 'лозоход' : 'світло',
          mode: s.kind === 5 ? (s.mode === 1 ? 'затишшя' : 'негода йде')
              : s.kind === 4 ? (s.mode === 1 ? 'нестача' : 'достаток')
              : s.kind === 3 ? (s.mode === 1 ? 'тиша' : 'луна')
              : s.kind === 2 ? (s.mode === 1 ? 'пустка' : 'живе')
              : s.kind === 1 ? (s.mode === 1 ? 'ясно' : 'дощ')
+             : s.kind === 6 ? (s.mode === 1 ? 'глухо' : 'жила')
                             : (s.mode === 1 ? 'ніч' : 'день'),
          active: !!s.active }));
   },
@@ -50527,6 +50637,25 @@ window.MCDebug = {
   baroInfo: () => [...sensors.values()].filter((s) => s.kind === 5).map((s) =>
     ({ x: s.x, y: s.y, z: s.z, mode: s.mode, active: s.active,
        falling: pressureFalling() })),
+  // Лозоход (для тестів)
+  giveDiviner: () => { assignBlockToSlot(DIVINER); return BLOCK_NAMES[DIVINER]; },
+  placeDivinerAt: (x, y, z, mode = 0) => {
+    if (!placeSensor({ prev: [x, y, z] }, 6)) return false;
+    if (mode === 1) toggleSensorMode(sensors.get(sensorKey(x, y, z)));
+    return true;
+  },
+  divinerInfo: () => [...sensors.values()].filter((s) => s.kind === 6).map((s) =>
+    ({ x: s.x, y: s.y, z: s.z, mode: s.mode, active: s.active,
+       ore: s.oreId ? BLOCK_NAMES[s.oreId] : null, oreD: s.oreD })),
+  // Покласти жилу в товщу руками (для тестів): 'coal'|'iron'|'gold'|'diam';
+  // 'stone' — замурувати клітинку глухим каменем (глуха ділянка для QA)
+  seedOreAt: (x, y, z, kind = 'coal') => {
+    const id = kind === 'stone' ? STONE
+             : kind === 'diam' ? DIAMOND : kind === 'gold' ? GOLD
+             : kind === 'iron' ? IRON : COAL;
+    setBlock(x, y, z, id);
+    return BLOCK_NAMES[id];
+  },
   // Поставити прогноз руками: ясно зараз, негода (чи ні) за inSec секунд
   setForecast: (storm = true, inSec = 10) => {
     weatherState = 'clear';

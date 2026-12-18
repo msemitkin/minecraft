@@ -36,8 +36,9 @@ test('the forecast survives the save and is reborn, not invented, in old saves',
 });
 
 test('barometer is a sixth sensor kind: clamp, placement and the menu know it', () => {
-  // addSensor приймає kind 5 (і зрізає сміття з правлених сейвів до світла)
-  assert.match(js, /kind: kind >= 1 && kind <= 5 \? kind : 0/);
+  // addSensor приймає kind 5 (і зрізає сміття з правлених сейвів до світла);
+  // верхня межа росте з новими видами — нині останній вид 6 (лозоход)
+  assert.match(js, /kind: kind >= 1 && kind <= 6 \? kind : 0/);
   // ПКМ із барометром у руці ставить датчик виду 5
   assert.match(js, /if \(id === BAROMETER\) \{\s*\n\s*placeSensor\(hit, 5\);\s*\n\s*return;\s*\n\s*\}/);
   // меню (Tab) — поруч із рідними датчиками, з іменем і процедурною іконкою
