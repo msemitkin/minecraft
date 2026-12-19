@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('diviner is the seventh sensor kind: clamp, placement and the menu know it', () => {
   // addSensor приймає kind 6 (і зрізає сміття з правлених сейвів до світла)
-  assert.match(js, /kind: kind >= 1 && kind <= 6 \? kind : 0/);
+  assert.match(js, /kind: kind >= 1 && kind <= 7 \? kind : 0/);
   // ПКМ із лозоходом у руці ставить датчик виду 6
   assert.match(js, /if \(id === DIVINER\) \{\s*\n\s*placeSensor\(hit, 6\);\s*\n\s*return;\s*\n\s*\}/);
   // меню (Tab) — поруч із рідними датчиками, з іменем і процедурною іконкою
@@ -81,13 +81,13 @@ test('the debug API lets QA seed a vein and read the rod', () => {
   assert.match(js, /divinerInfo: \(\) => \[\.\.\.sensors\.values\(\)\]\.filter\(\(s\) => s\.kind === 6\)/);
   assert.match(js, /seedOreAt: \(x, y, z, kind = 'coal'\) => \{/);
   // sensorInfo називає вид і режими людською мовою
-  assert.match(js, /s\.kind === 6 \? 'лозоход' : 'світло'/);
+  assert.match(js, /s\.kind === 6 \? 'лозоход' : s\.kind === 7 \? 'вогнечут' : 'світло'/);
   assert.match(js, /s\.kind === 6 \? \(s\.mode === 1 \? 'глухо' : 'жила'\)/);
 });
 
 test('the scan is bounded: shared sensor cap and a tick that sees fresh voxels', () => {
   // спільна межа датчиків згадує лозохода — збереження не розростається
-  assert.match(js, /спільна з дощоміром, чуйником, вухом, комірником, барометром і лозоходом/);
+  assert.match(js, /спільна з дощоміром, чуйником, вухом, комірником, барометром, лозоходом і вогнечутом/);
   // sensorActive кличе oreBelow щотика — свіжий стан товщі без кешу,
   // що бреше після вибуху чи кайла
   assert.match(js, /function oreBelow\(s\) \{/);
