@@ -1452,6 +1452,14 @@ const BEACON = 167;
 // лоза здригається й живить мережу, як важіль. Нове дієслово — чути
 // сховане.
 const DIVINER = 168;
+// Вогнечут: перший СТОРОЖОВИЙ вхід мережі — кристал-жаринка на кам'яній
+// основі, що ЧУЄ ЖАР поруч. Лава заливає дно печер і точить підкопи,
+// багаття жевріє без нагляду, полум'я догорає на живому — а мережа про
+// вогонь не знала нічого: чуйник чує живе, вухо — звук, лозоход — руду,
+// і лише найдавніша небезпека світу підкрадалася мовчки. Поки в колі
+// FIRE_SENSE_R блоків палає лава, багаття чи жива істота у полум'ї —
+// кристал багряніє й живить мережу, як важіль. Нове дієслово — чути жар.
+const FIRESENSE = 169;
 const MASK_SEE_R = 6;          // радіус, з якого нечисть бачить гравця в масці (звично 26)
 const JACK_GUARD_R = 8;         // радіус відлякування нечисті ліхтарем (смолоскип — 7)
 const JACK_BLOOD_GUARD_R = 3.5; // кривавої ночі ліхтар тримає нечисть лише впритул
@@ -1677,6 +1685,7 @@ const BLOCK_NAMES = {
   [KEYLOCK]: 'Ключник',
   [BEACON]: 'Маяк',
   [DIVINER]: 'Лозоход',
+  [FIRESENSE]: 'Вогнечут',
   [SLUICE]: 'Шлюз',
   [HARVESTER]: 'Жниварка',
   [FEEDER]: 'Годівниця',
@@ -1766,7 +1775,7 @@ const ALL_BLOCKS = [
   BUCKET, BOAT, LADDER, DOOR, FENCE, GATE, EGG, SIGN, RAIL, MINECART, CAMPFIRE,
   SNOWBALL, STARBLOCK, TREASURE, BEEHIVE, BONEMEAL, SCARECROW, ANVIL, LEASH,
   GRAPPLE, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
-  LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
+  LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, FIRESENSE, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
   STICKY_PISTON, FAN, MORTAR, SLUICE, MUSIC_BOX, PORTAL, BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
   SWITCH_RAIL,
   FLOWER_POPPY, FLOWER_DANDELION, FLOWER_CORNFLOWER,
@@ -15099,7 +15108,7 @@ if (savedGame && Array.isArray(savedGame.beacons)) {
 // Комірник (kind 4) — теж: бірюзовий кристал-скарбничка чує ДОБРО в
 // скринях упритул (сусідні клітинки, і по діагоналі теж) — сигнал, поки
 // на полицях є хоч один предмет (режим «достаток»/«нестача»).
-const SENSOR_MAX = 32;                 // межа (спільна з дощоміром, чуйником, вухом, комірником, барометром і лозоходом), щоб збереження не розросталося
+const SENSOR_MAX = 32;                 // межа (спільна з дощоміром, чуйником, вухом, комірником, барометром, лозоходом і вогнечутом), щоб збереження не розросталося
 const SENSOR_DAY_T = 0.15;             // поріг сонця: вище — «день» (як павуки)
 const sensorKey = leverKey;
 
@@ -15171,6 +15180,15 @@ const DIV_VEIN_ON_MAT = new THREE.MeshLambertMaterial({
 const DIV_BARE_MAT = new THREE.MeshLambertMaterial({ color: 0x6e6a5c });
 const DIV_BARE_ON_MAT = new THREE.MeshLambertMaterial({
   color: 0xe0dcc8, emissive: 0x8a8468, emissiveIntensity: 0.9 });
+// Вогнечут (kind 7) — той самий прилад, але кристал-жаринка чує жар:
+// режим «жар» — багряна мідь, режим «спокій» — попеляста сірість;
+// активний стан — засвічений варіант того самого кольору
+const FIRE_HEAT_MAT = new THREE.MeshLambertMaterial({ color: 0x8a452e });
+const FIRE_HEAT_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0xffb36a, emissive: 0xcc4a1a, emissiveIntensity: 0.9 });
+const FIRE_CALM_MAT = new THREE.MeshLambertMaterial({ color: 0x79736c });
+const FIRE_CALM_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0xe8e0d8, emissive: 0x9a8a72, emissiveIntensity: 0.9 });
 
 function makeSensorModel() {
   const g = new THREE.Group();
@@ -15228,6 +15246,60 @@ function oreBelow(s) {
   s.oreId = best || null;
   s.oreD = best ? bestD : 0;
   return best > 0;
+}
+
+// У якому колі вогнечут чує жар (по горизонталі; по вертикалі — вужче,
+// щоб багаття поверхом вище не смикало кристал крізь стелю)
+const FIRE_SENSE_R = 3;
+const FIRE_SENSE_Y = 2;
+
+// Чи горить САМ гравець у колі чуття вогнечута — для «Живого смолоскипа»
+const burningPlayerNear = (s) =>
+  !player.dead && player.fireTicks > 0 &&
+  Math.abs(player.pos.x - (s.x + 0.5)) <= FIRE_SENSE_R &&
+  Math.abs(player.pos.z - (s.z + 0.5)) <= FIRE_SENSE_R &&
+  Math.abs(player.pos.y - s.y) <= FIRE_SENSE_Y;
+
+// Чи є жар поруч із вогнечутом: лава (джерело чи потік) у кубі
+// ±R×±Y×±R, багаття в тому самому колі, гравець у полум'ї чи підпалена
+// клинком нечисть. Кристал пам'ятає, ЩО саме чув (s.fireSrc — для
+// дебагу), а скан щотика бачить свіжі воксели: застигла в камінь чи
+// вичерпана лава чесно гасить кристал
+function fireNearby(s) {
+  for (let dy = -FIRE_SENSE_Y; dy <= FIRE_SENSE_Y; dy++) {
+    const yy = s.y + dy;
+    if (yy < 0) continue;
+    for (let dx = -FIRE_SENSE_R; dx <= FIRE_SENSE_R; dx++) {
+      for (let dz = -FIRE_SENSE_R; dz <= FIRE_SENSE_R; dz++) {
+        if (isLavaId(blockAt(s.x + dx, yy, s.z + dz))) {
+          s.fireSrc = 'лава';
+          return true;
+        }
+      }
+    }
+  }
+  for (const c of campfires.values()) {
+    if (Math.abs(c.x - s.x) <= FIRE_SENSE_R && Math.abs(c.y - s.y) <= FIRE_SENSE_Y &&
+        Math.abs(c.z - s.z) <= FIRE_SENSE_R) {
+      s.fireSrc = 'багаття';
+      return true;
+    }
+  }
+  if (burningPlayerNear(s)) {
+    s.fireSrc = 'гравець';
+    return true;
+  }
+  const cx = s.x + 0.5, cz = s.z + 0.5;
+  for (const m of mobs) {
+    if (m.ablaze > 0 && Math.abs(m.pos.x - cx) <= FIRE_SENSE_R &&
+        Math.abs(m.pos.z - cz) <= FIRE_SENSE_R &&
+        Math.abs(m.pos.y - s.y) <= FIRE_SENSE_Y) {
+      s.fireSrc = 'істота';
+      return true;
+    }
+  }
+  s.fireSrc = null;
+  return false;
 }
 
 // Радіус, у якому чуйник чує живе (по горизонталі; по вертикалі — вужче,
@@ -15299,8 +15371,11 @@ function stockNearby(s) {
 // вухо (kind 3) — недавня луна (mode 0 — луна, 1 — тиша);
 // комірник (kind 4) — добро в скрині поруч (mode 0 — достаток, 1 — нестача);
 // барометр (kind 5) — тиск перед фронтом (mode 0 — негода йде, 1 — затишшя);
-// лозоход (kind 6) — руда в товщі під ним (mode 0 — жила, 1 — глухо)
-const sensorActive = (s) => s.kind === 5
+// лозоход (kind 6) — руда в товщі під ним (mode 0 — жила, 1 — глухо);
+// вогнечут (kind 7) — жар поруч (mode 0 — жар, 1 — спокій)
+const sensorActive = (s) => s.kind === 7
+  ? (s.mode === 1 ? !fireNearby(s) : fireNearby(s))
+  : s.kind === 5
   ? (s.mode === 1 ? !pressureFalling() : pressureFalling())
   : s.kind === 6
   ? (s.mode === 1 ? !oreBelow(s) : oreBelow(s))
@@ -15316,6 +15391,12 @@ const sensorActive = (s) => s.kind === 5
 
 // Кристал міняє колір за видом, режимом і станом
 function applySensorLook(s) {
+  if (s.kind === 7) {
+    s.eye.material = s.mode === 1
+      ? (s.active ? FIRE_CALM_ON_MAT : FIRE_CALM_MAT)
+      : (s.active ? FIRE_HEAT_ON_MAT : FIRE_HEAT_MAT);
+    return;
+  }
   if (s.kind === 5) {
     s.eye.material = s.mode === 1
       ? (s.active ? BARO_CALM_ON_MAT : BARO_CALM_MAT)
@@ -15366,8 +15447,9 @@ function addSensor(x, y, z, mode = 0, kind = 0) {
   g.position.set(x + 0.5, y, z + 0.5);
   scene.add(g);
   const s = { x, y, z, group: g, eye, mode: mode === 1 ? 1 : 0,
-              kind: kind >= 1 && kind <= 6 ? kind : 0, active: null,
-              heardT: 0, heardD: 0, heardKind: null, oreId: null, oreD: 0 };
+              kind: kind >= 1 && kind <= 7 ? kind : 0, active: null,
+              heardT: 0, heardD: 0, heardKind: null, oreId: null, oreD: 0,
+              fireSrc: null };
   applySensorLook(s);
   sensors.set(key, s);
   refreshWiresAround(x, y, z);
@@ -15397,14 +15479,16 @@ function breakSensor(key) {
 // kind 3 — вухо: кристал-вушко чує звук околиці;
 // kind 4 — комірник: кристал-скарбничка чує добро в скринях упритул;
 // kind 5 — барометр: кристал-стрілка чує тиск, що падає перед негодою;
-// kind 6 — лозоход: рогата лоза чує руду крізь камінь під собою
+// kind 6 — лозоход: рогата лоза чує руду крізь камінь під собою;
+// kind 7 — вогнечут: кристал-жаринка чує жар поруч — лаву, багаття й
+// живе полум'я
 function placeSensor(hit, kind = 0) {
   const [x, y, z] = hit.prev;
   if (!powerCellFree(x, y, z)) return false;
   if (!addSensor(x, y, z, 0, kind)) return false;
   Sound.place(GLASS);
   spawnParticles(x + 0.5, y + 0.25, z + 0.5,
-    new THREE.Color(kind === 6 ? 0x8a6a3e : kind === 5 ? 0x46508a : kind === 4 ? 0x3e8a8a : kind === 3 ? 0x6a4e8a : kind === 2 ? 0x8a3e5e : kind === 1 ? 0x3e6d8a : 0xb08a3e), 6,
+    new THREE.Color(kind === 7 ? 0x8a452e : kind === 6 ? 0x8a6a3e : kind === 5 ? 0x46508a : kind === 4 ? 0x3e8a8a : kind === 3 ? 0x6a4e8a : kind === 2 ? 0x8a3e5e : kind === 1 ? 0x3e6d8a : 0xb08a3e), 6,
     { radius: 0.25, speed: 1.3, upBias: 0.4, life: 0.4, size: 0.08, gravity: 10 });
   return true;
 }
@@ -15416,7 +15500,9 @@ function toggleSensorMode(s) {
   s.active = null;
   applySensorLook(s);
   Sound.lever(s.mode === 1);
-  const sparkColor = s.kind === 6
+  const sparkColor = s.kind === 7
+    ? (s.mode === 1 ? 0xe8e0d8 : 0xffb36a)
+    : s.kind === 6
     ? (s.mode === 1 ? 0xe0dcc8 : 0xffdf8a)
     : s.kind === 5
     ? (s.mode === 1 ? 0xcfeaff : 0xaab8ff)
@@ -15431,7 +15517,11 @@ function toggleSensorMode(s) {
     : (s.mode === 1 ? 0xa8c4ff : 0xffe08a);
   spawnParticles(s.x + 0.5, s.y + 0.3, s.z + 0.5, new THREE.Color(sparkColor), 4,
     { radius: 0.15, speed: 0.9, upBias: 0.8, life: 0.4, size: 0.07, gravity: 2 });
-  flashItemName(s.kind === 6
+  flashItemName(s.kind === 7
+    ? (s.mode === 1
+      ? '🧯 Вогнечут: режим «спокій» — сигнал, поки поруч не палає ніщо'
+      : '🔥 Вогнечут: режим «жар» — сигнал, поки кристал чує вогонь поруч')
+    : s.kind === 6
     ? (s.mode === 1
       ? '🪨 Лозоход: режим «глухо» — сигнал, поки в товщі під ним нема руди'
       : '🪄 Лозоход: режим «жила» — сигнал, поки лоза чує руду крізь камінь')
@@ -15501,6 +15591,11 @@ function updateSensors(dt) {
     if (s.kind === 6 && s.mode === 0 && now && s.oreId === DIAMOND) {
       unlockAch('deepgleam');
     }
+    // Вогнечут чує, як горить САМ гравець (режим «жар») — теж стан, не
+    // фронт: гравець міг зайнятися й коли кристал уже співав над лавою
+    if (s.kind === 7 && s.mode === 0 && now && burningPlayerNear(s)) {
+      unlockAch('livetorch');
+    }
     if (s.active === null) {           // перший замір — тихо
       s.active = now;
       applySensorLook(s);
@@ -15511,7 +15606,9 @@ function updateSensors(dt) {
     applySensorLook(s);
     Sound.sensor(now);
     if (now) {
-      const sparkColor = s.kind === 6
+      const sparkColor = s.kind === 7
+        ? (s.mode === 1 ? 0xe8e0d8 : 0xffb36a)
+        : s.kind === 6
         ? (s.mode === 1 ? 0xe0dcc8 : 0xffdf8a)
         : s.kind === 5
         ? (s.mode === 1 ? 0xcfeaff : 0xaab8ff)
@@ -15533,6 +15630,7 @@ function updateSensors(dt) {
       igniteTntAround(s.x, s.y, s.z);
       if (sensorFeedsNetwork(s)) {
         if (s.kind === 6) unlockAch('diviner');
+        else if (s.kind === 7) unlockAch('firesense');
         else unlockAch(s.kind === 5 ? 'barometer' : s.kind === 4 ? 'stocksense' : s.kind === 3 ? 'earwire' : s.kind === 2 ? 'lifesense' : s.kind === 1 ? 'raingauge' : 'sensor');
       }
       // Комірник у режимі «нестача» здійняв сигнал над СПРАВЖНЬОЮ порожньою
@@ -41598,6 +41696,13 @@ function placeBlock() {
     return;
   }
 
+  // Вогнечут — восьмий автоматичний вхід і перший сторожовий: живить
+  // мережу, поки чує жар поруч — лаву, багаття чи живе полум'я
+  if (id === FIRESENSE) {
+    placeSensor(hit, 7);
+    return;
+  }
+
   // Інвертор — логічний елемент мережі: віддає протилежне до входу позаду
   if (id === INVERTER) {
     placeInverter(hit);
@@ -44541,6 +44646,28 @@ function drawBlockIcon(canvas, id) {
     ctx.fillStyle = '#e8c437';                 // золота жила крізь камінь
     ctx.fillRect(4, 13, 2, 1);
     ctx.fillRect(10, 12, 2, 1);
+    return;
+  }
+  if (id === FIRESENSE) {
+    // Процедурна іконка вогнечута: кам'яна основа, темна оправа,
+    // кристал-жаринка й живий язик полум'я з гарячим осердям над ним
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.fillStyle = '#565d66';                 // тінь під основою
+    ctx.fillRect(2, 14, 12, 1);
+    ctx.fillStyle = '#6f7680';                 // кам'яна основа
+    ctx.fillRect(2, 12, 12, 2);
+    ctx.fillStyle = '#4a4f57';                 // темна оправа
+    ctx.fillRect(5, 10, 6, 2);
+    ctx.fillStyle = '#8a452e';                 // кристал-жаринка
+    ctx.fillRect(6, 7, 4, 3);
+    ctx.fillStyle = '#ff7a1a';                 // язик полум'я
+    ctx.fillRect(6, 4, 1, 3);
+    ctx.fillRect(7, 3, 2, 4);
+    ctx.fillRect(9, 5, 1, 2);
+    ctx.fillStyle = '#ffd54a';                 // гаряче осердя
+    ctx.fillRect(7, 5, 1, 2);
+    ctx.fillRect(8, 6, 1, 1);
     return;
   }
   if (id === INVERTER) {
@@ -48118,6 +48245,8 @@ const ACHIEVEMENTS = [
   { id: 'homebeam',    icon: '🧭', title: 'На вогонь',           desc: 'Побачив стовп маяка здалека й дійшов на нього додому' },
   { id: 'diviner',     icon: '🪄', title: 'Лоза здригнулась',    desc: 'Лозоход сам подав сигнал у мережу — у товщі під ним жила' },
   { id: 'deepgleam',   icon: '💎', title: 'Глибинний блиск',     desc: 'Лозоход почув алмазну жилу крізь камінь' },
+  { id: 'firesense',   icon: '🔥', title: 'Чую жар',             desc: 'Вогнечут сам подав сигнал у мережу — поруч палає вогонь' },
+  { id: 'livetorch',   icon: '🚨', title: 'Живий смолоскип',     desc: 'Вогнечут почув, як горить сам гравець' },
   { id: 'invert',      icon: '🔀', title: 'Сигнал навпаки',     desc: 'Інвертор перекрив сигнал: на вході є — на виході нема' },
   { id: 'blinker',     icon: '🔁', title: 'Мигалка',            desc: 'Зациклений інвертор сам заблимав сигналом' },
   { id: 'relay',       icon: '⏳', title: 'Ретранслятор',       desc: 'Повторювач прийняв сигнал і доніс його далі крізь витримку' },
@@ -50578,13 +50707,14 @@ window.MCDebug = {
       ({ x: s.x, y: s.y, z: s.z,
          kind: s.kind === 5 ? 'барометр' : s.kind === 4 ? 'комірник' : s.kind === 3 ? 'вухо'
              : s.kind === 2 ? 'чуйник' : s.kind === 1 ? 'дощомір'
-             : s.kind === 6 ? 'лозоход' : 'світло',
+             : s.kind === 6 ? 'лозоход' : s.kind === 7 ? 'вогнечут' : 'світло',
          mode: s.kind === 5 ? (s.mode === 1 ? 'затишшя' : 'негода йде')
              : s.kind === 4 ? (s.mode === 1 ? 'нестача' : 'достаток')
              : s.kind === 3 ? (s.mode === 1 ? 'тиша' : 'луна')
              : s.kind === 2 ? (s.mode === 1 ? 'пустка' : 'живе')
              : s.kind === 1 ? (s.mode === 1 ? 'ясно' : 'дощ')
              : s.kind === 6 ? (s.mode === 1 ? 'глухо' : 'жила')
+             : s.kind === 7 ? (s.mode === 1 ? 'спокій' : 'жар')
                             : (s.mode === 1 ? 'ніч' : 'день'),
          active: !!s.active }));
   },
@@ -50655,6 +50785,23 @@ window.MCDebug = {
              : kind === 'iron' ? IRON : COAL;
     setBlock(x, y, z, id);
     return BLOCK_NAMES[id];
+  },
+  // Вогнечут (для тестів)
+  giveFiresense: () => { assignBlockToSlot(FIRESENSE); return BLOCK_NAMES[FIRESENSE]; },
+  placeFiresenseAt: (x, y, z, mode = 0) => {
+    if (!placeSensor({ prev: [x, y, z] }, 7)) return false;
+    if (mode === 1) toggleSensorMode(sensors.get(sensorKey(x, y, z)));
+    return true;
+  },
+  firesenseInfo: () => [...sensors.values()].filter((s) => s.kind === 7).map((s) =>
+    ({ x: s.x, y: s.y, z: s.z, mode: s.mode, active: s.active, src: s.fireSrc })),
+  // Розпалити жар руками (для тестів): джерело лави в клітинці; гасять
+  // його seedOreAt(x,y,z,'stone') — замурувати камінь на місце лави
+  seedLavaAt: (x, y, z) => { setBlock(x, y, z, LAVA); return BLOCK_NAMES[LAVA]; },
+  // Підпалити самого гравця (для тестів «Живого смолоскипа»)
+  igniteMe: (sec = 3) => {
+    player.fireTicks = Math.max(player.fireTicks, +sec || 3);
+    return +player.fireTicks.toFixed(2);
   },
   // Поставити прогноз руками: ясно зараз, негода (чи ні) за inSec секунд
   setForecast: (storm = true, inSec = 10) => {

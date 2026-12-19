@@ -23,7 +23,7 @@ test('the barometer honestly hears falling pressure, and only ahead of the front
     /const pressureFalling = \(\) =>\s*\n\s*weatherState === 'clear' && stormAhead && weatherTimer <= BARO_LEAD;/);
   // kind 5 у sensorActive, з чесним оберненим режимом «затишшя»
   assert.match(js,
-    /const sensorActive = \(s\) => s\.kind === 5\s*\n\s*\? \(s\.mode === 1 \? !pressureFalling\(\) : pressureFalling\(\)\)/);
+    /: s\.kind === 5\s*\n\s*\? \(s\.mode === 1 \? !pressureFalling\(\) : pressureFalling\(\)\)/);
 });
 
 test('the forecast survives the save and is reborn, not invented, in old saves', () => {
@@ -37,8 +37,8 @@ test('the forecast survives the save and is reborn, not invented, in old saves',
 
 test('barometer is a sixth sensor kind: clamp, placement and the menu know it', () => {
   // addSensor приймає kind 5 (і зрізає сміття з правлених сейвів до світла);
-  // верхня межа росте з новими видами — нині останній вид 6 (лозоход)
-  assert.match(js, /kind: kind >= 1 && kind <= 6 \? kind : 0/);
+  // верхня межа росте з новими видами — нині останній вид 7 (вогнечут)
+  assert.match(js, /kind: kind >= 1 && kind <= 7 \? kind : 0/);
   // ПКМ із барометром у руці ставить датчик виду 5
   assert.match(js, /if \(id === BAROMETER\) \{\s*\n\s*placeSensor\(hit, 5\);\s*\n\s*return;\s*\n\s*\}/);
   // меню (Tab) — поруч із рідними датчиками, з іменем і процедурною іконкою
@@ -54,7 +54,7 @@ test('the crystal has its own looks and both modes have honest names', () => {
   assert.match(js, /const BARO_CALM_MAT = new THREE\.MeshLambertMaterial/);
   // applySensorLook знає вид 5 перед усіма старшими
   assert.match(js,
-    /function applySensorLook\(s\) \{\s*\n\s*if \(s\.kind === 5\) \{\s*\n\s*s\.eye\.material = s\.mode === 1\s*\n\s*\? \(s\.active \? BARO_CALM_ON_MAT : BARO_CALM_MAT\)\s*\n\s*: \(s\.active \? BARO_STORM_ON_MAT : BARO_STORM_MAT\);/);
+    /if \(s\.kind === 5\) \{\s*\n\s*s\.eye\.material = s\.mode === 1\s*\n\s*\? \(s\.active \? BARO_CALM_ON_MAT : BARO_CALM_MAT\)\s*\n\s*: \(s\.active \? BARO_STORM_ON_MAT : BARO_STORM_MAT\);/);
   // ПКМ пояснює обидва режими людською мовою
   assert.match(js, /Барометр: режим «негода йде» — сигнал, коли тиск падає перед бурею/);
   assert.match(js, /Барометр: режим «затишшя» — сигнал, поки небо нічого не віщує/);
