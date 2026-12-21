@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('musicbox is in the menu with a name, an id and a procedural icon', () => {
   assert.match(js, /const MUSIC_BOX = 160;/);
-  assert.match(js, /STICKY_PISTON, FAN, DOUSER, MORTAR, SLUICE, MUSIC_BOX,/);
+  assert.match(js, /STICKY_PISTON, FAN, DOUSER, FROSTER, MORTAR, SLUICE, MUSIC_BOX,/);
   assert.match(js, /\[MUSIC_BOX\]: 'Катеринка',/);
   // гілки встановлення з руки та іконки
   const branches = (js.match(/if \(id === MUSIC_BOX\) \{/g) || []).length;

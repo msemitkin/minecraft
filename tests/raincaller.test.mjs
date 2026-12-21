@@ -64,7 +64,7 @@ test('the mechanic rebuilds the caller with the same mode, the cell rules know i
   // клітинка дощоклика зайнята всюди, де зайнята клітинка плити моста
   const bridgeGuards = (js.match(/bridgePanels\.has\(k\) \|\| raincallers\.has\(k\)/g) || []).length;
   assert.ok(bridgeGuards >= 15, `спільних гардів зайнятости: ${bridgeGuards}`);
-  assert.match(js, /bells\.has\(k\) \|\| heralds\.has\(k\) \|\| pistons\.has\(k\) \|\| fans\.has\(k\) \|\| dousers\.has\(k\) \|\| mortars\.has\(k\) \|\| musicboxes\.has\(k\) \|\| portals\.has\(k\) \|\| bridges\.has\(k\) \|\| bridgePanels\.has\(k\) \|\| raincallers\.has\(k\)/);
+  assert.match(js, /bells\.has\(k\) \|\| heralds\.has\(k\) \|\| pistons\.has\(k\) \|\| fans\.has\(k\) \|\| dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| mortars\.has\(k\) \|\| musicboxes\.has\(k\) \|\| portals\.has\(k\) \|\| bridges\.has\(k\) \|\| bridgePanels\.has\(k\) \|\| raincallers\.has\(k\)/);
   // міцна опора: без неї чи під зайнятою клітинкою — розсипається
   assert.match(js, /if \(isSolid\(blockAt\(r\.x, r\.y, r\.z\)\) \|\| !isSolid\(blockAt\(r\.x, r\.y - 1, r\.z\)\)\) \{\s*\n\s*breakRaincaller\(key\);/);
 });
