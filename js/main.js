@@ -1467,6 +1467,21 @@ const FIRESENSE = 169;
 // збиває полум'я з гравця і нечисті, студить лаву в камінь і заливає
 // багаття. Нове дієслово — гасити.
 const DOUSER = 170;
+// Морозник: вихід мережі, що КУЄ ЛІД — срібна чаша з крижаним кристалом
+// на кам'яній тумбі. Гасник навчив мережу гасити жар водою — а сама
+// вода лишалася гравцеві нездоланною перепоною: ні мосту через став,
+// ні стежки через річку мережа звести не вміла. Поки поруч є живий
+// сигнал (як у лампи), кристал сяє й щоподиху студить найближче джерело
+// води в колі FROSTER_R блоків на кригу: по льоду можна ходити
+// (слизько!), а жар поруч чесно топить кригу назад у воду.
+// Нове дієслово — кувати лід.
+const FROSTER = 171;
+// Крига: скута морозником вода — новий воксельний блок. Тверда (по ній
+// ходять), але слизька: на льоду ноги не хапають, швидкість лише повзе
+// до бажаної, тож гравець ковзає з розгону. Вибита ЛКМ — чесно
+// вертається джерелом води, не в торбу («постав-вибий» не друкує
+// кригу); жар упритул (лава, багаття) топить її назад у воду.
+const ICE = 172;
 const MASK_SEE_R = 6;          // радіус, з якого нечисть бачить гравця в масці (звично 26)
 const JACK_GUARD_R = 8;         // радіус відлякування нечисті ліхтарем (смолоскип — 7)
 const JACK_BLOOD_GUARD_R = 3.5; // кривавої ночі ліхтар тримає нечисть лише впритул
@@ -1694,6 +1709,8 @@ const BLOCK_NAMES = {
   [DIVINER]: 'Лозоход',
   [FIRESENSE]: 'Вогнечут',
   [DOUSER]: 'Гасник',
+  [FROSTER]: 'Морозник',
+  [ICE]: 'Крига',
   [SLUICE]: 'Шлюз',
   [HARVESTER]: 'Жниварка',
   [FEEDER]: 'Годівниця',
@@ -1784,7 +1801,7 @@ const ALL_BLOCKS = [
   SNOWBALL, STARBLOCK, TREASURE, BEEHIVE, BONEMEAL, SCARECROW, ANVIL, LEASH,
   GRAPPLE, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
   LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, FIRESENSE, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
-  STICKY_PISTON, FAN, DOUSER, MORTAR, SLUICE, MUSIC_BOX, PORTAL, BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
+  STICKY_PISTON, FAN, DOUSER, FROSTER, MORTAR, SLUICE, MUSIC_BOX, PORTAL, BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
   SWITCH_RAIL,
   FLOWER_POPPY, FLOWER_DANDELION, FLOWER_CORNFLOWER,
 ];
@@ -1819,7 +1836,8 @@ const BLOCK_HARDNESS = {
   [GRASS]: 0.5, [DIRT]: 0.5, [SAND]: 0.55,
   [LEAVES]: 0.3, [LOG]: 1.0, [PLANK]: 0.9, [STONE]: 1.6,
   [COAL]: 2.2, [IRON]: 2.8, [GOLD]: 2.8, [DIAMOND]: 3.6,
-  [SNOW]: 0.4, [CACTUS]: 0.5, [GRAVEL]: 0.7, [GLASS]: 0.35, [WOOL]: 0.45,
+  [SNOW]: 0.4, [CACTUS]: 0.5, [GRAVEL]: 0.7, [GLASS]: 0.35, [ICE]: 0.5,
+  [WOOL]: 0.45,
   [WOOL_RED]: 0.45, [WOOL_YELLOW]: 0.45, [WOOL_BLUE]: 0.45,
   [STARBLOCK]: 3.0, [TREASURE]: 1.2,
   [PUMPKIN]: 0.5, [JACK]: 0.5,
@@ -2101,6 +2119,7 @@ function saveGame() {
         [p.x, p.y, p.z, p.fx, p.fz, p.extended ? 1 : 0, p.sticky ? 1 : 0]),
       fans: [...fans.values()].map((f) => [f.x, f.y, f.z, f.fx, f.fz]),
       dousers: [...dousers.values()].map((d) => [d.x, d.y, d.z]),
+      frosters: [...frosters.values()].map((d) => [d.x, d.y, d.z]),
       mortars: [...mortars.values()].map((m) => [m.x, m.y, m.z, m.charge]),
       musicboxes: [...musicboxes.values()].map((b) => [b.x, b.y, b.z, b.tune]),
       portals: [...portals.values()].map((g) => [g.x, g.y, g.z, g.channel]),
@@ -2380,6 +2399,7 @@ const Sound = (() => {
     if (id === LOG || id === PLANK) return { freq: 520, q: 2.4, type: 'bandpass' };
     if (id === LEAVES) return { freq: 1700, q: 0.7, type: 'highpass' };
     if (id === GLASS) return { freq: 2600, q: 1.4, type: 'highpass' };   // дзвінкий кришталь
+    if (id === ICE) return { freq: 2200, q: 1.2, type: 'highpass' };     // дзвінка крига
     if (isWoolBlock(id)) return { freq: 280, q: 0.6, type: 'lowpass' };  // м'який приглушений
     if (id === GRASS || id === DIRT) return { freq: 620, q: 0.9, type: 'bandpass' };
     // камінь, руди, динаміт — твердий «цок»
@@ -2679,6 +2699,11 @@ const Sound = (() => {
     lavaHiss() {
       noise({ dur: 0.4, gain: 0.18, type: 'highpass', freq: 2400, q: 0.5, attack: 0.004 });
       noise({ dur: 0.24, gain: 0.1, type: 'bandpass', freq: 780, q: 0.7 });
+    },
+    // Подих морозника: кришталевий тріск криги й тон, що повзе вгору
+    freeze() {
+      noise({ dur: 0.18, gain: 0.2, type: 'highpass', freq: 2500, q: 1.2 });
+      tone({ freq: 520, dur: 0.14, type: 'sine', gain: 0.08, slideTo: 780 });
     },
     // Збитий плід опунції: пружний «плюх» зірваного плоду
     fruitPop() {
@@ -3733,6 +3758,16 @@ function makeAtlas() {
     return (x % 4 === 1) ? vary(198, 96, 26, 8) : vary(228, 132, 38, 12);
   });                                                                              // 30 ліхтар Джека
 
+  // Крига: блідо-блакитна товща з білими тріщинами-променями й
+  // темнішими прожилками глибини
+  paint(31, (x, y) => {
+    const crack = (x + y) % 7 === 0 || (x > 3 && x < 12 && y === x - 2);
+    if (crack) return vary(224, 240, 250, 6);
+    return ((x * 5 + y * 3) % 11 === 0)
+      ? vary(130, 172, 214, 8)
+      : vary(166, 204, 236, 10);
+  });                                                                              // 31 крига
+
   const tex = new THREE.CanvasTexture(atlasCanvas);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
@@ -3774,6 +3809,7 @@ const BLOCK_TILES = {
   [WOOL_BLUE]:   { top: 27, bottom: 27, side: 27 },
   [PUMPKIN]:     { top: 29, bottom: 29, side: 28 },
   [JACK]:        { top: 29, bottom: 29, side: 30 },
+  [ICE]:         { top: 31, bottom: 31, side: 31 },
 };
 
 function tileUV(tile) {
@@ -4783,8 +4819,27 @@ function updatePlayer(dt) {
   const moveMult = (flying ? 1 : (inLava ? 0.35 : inWater ? 0.6 : 1)) *
     (player.blocking && !flying ? 0.55 : 1);   // за щитом крок обережний
   const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
-  player.vel.x = (fx * cos + fz * sin) * speed * moveMult;
-  player.vel.z = (-fx * sin + fz * cos) * speed * moveMult;
+  const wantX = (fx * cos + fz * sin) * speed * moveMult;
+  const wantZ = (-fx * sin + fz * cos) * speed * moveMult;
+  // Крига слизька: на льоду ноги не хапають — швидкість лише ПОВЗЕ до
+  // бажаної (ICE_STEER за секунду), тож гравець ковзає з розгону і
+  // розганяється не враз (політ і плавання тертя підошов не знають)
+  if (!flying && !inLiquid && player.onGround && blockAt(
+      Math.floor(player.pos.x), Math.floor(player.pos.y - 0.1),
+      Math.floor(player.pos.z)) === ICE) {
+    const k = Math.min(1, dt * ICE_STEER);
+    player.vel.x += (wantX - player.vel.x) * k;
+    player.vel.z += (wantZ - player.vel.z) * k;
+    // «Ковзанка»: проїхав по кризі сумарно ICE_SLIDE_ACH блоків
+    const glide = Math.hypot(player.vel.x, player.vel.z);
+    if (glide > 2) {
+      player.iceGlide = (player.iceGlide || 0) + glide * dt;
+      if (player.iceGlide >= ICE_SLIDE_ACH) unlockAch('iceslide');
+    }
+  } else {
+    player.vel.x = wantX;
+    player.vel.z = wantZ;
+  }
 
   // Вертикальний рух
   if (flying) {
@@ -8829,7 +8884,7 @@ function startBreakOrAttack() {
       plates.size > 0 || notes.size > 0 || chests.size > 0 ||
       levers.size > 0 || wires.size > 0 || lamps.size > 0 || beacons.size > 0 || sensors.size > 0 ||
       inverters.size > 0 || buttons.size > 0 || latches.size > 0 ||
-      turrets.size > 0 || bells.size > 0 || heralds.size > 0 || listeners.size > 0 || echoers.size > 0 || photographers.size > 0 || keylocks.size > 0 || pistons.size > 0 || fans.size > 0 || dousers.size > 0 || mortars.size > 0 || musicboxes.size > 0 || portals.size > 0 || bridges.size > 0 || raincallers.size > 0 || sluices.size > 0 || harvesters.size > 0 || feeders.size > 0 || porters.size > 0 || collectors.size > 0 || shearers.size > 0 || grinders.size > 0 || bakers.size > 0 || extractors.size > 0 || incubators.size > 0 || fishers.size > 0 || smokers.size > 0 || foragers.size > 0 || dryers.size > 0 || dredges.size > 0 || steamers.size > 0 || gardeners.size > 0 || roasters.size > 0 || florists.size > 0 || dyehouses.size > 0 || weavers.size > 0 || fertilizers.size > 0 || healers.size > 0 || canteens.size > 0 || keepers.size > 0 || menders.size > 0 || barters.size > 0 || milkmaids.size > 0 || miners.size > 0 || kennels.size > 0 || butchers.size > 0 || brewers.size > 0 || cupbearers.size > 0 || waterbearers.size > 0 || swineherds.size > 0 || outfitters.size > 0 || lumberjacks.size > 0 || foresters.size > 0 || colliers.size > 0 || confectioners.size > 0 || chapels.size > 0 || smiths.size > 0 || sculptors.size > 0 || masons.size > 0 || mechanics.size > 0 || carpenters.size > 0 || lamplighters.size > 0 || tamers.size > 0 || herders.size > 0 || stablers.size > 0 || cheesemakers.size > 0 || carvers.size > 0 || observers.size > 0 ||
+      turrets.size > 0 || bells.size > 0 || heralds.size > 0 || listeners.size > 0 || echoers.size > 0 || photographers.size > 0 || keylocks.size > 0 || pistons.size > 0 || fans.size > 0 || dousers.size > 0 || frosters.size > 0 || mortars.size > 0 || musicboxes.size > 0 || portals.size > 0 || bridges.size > 0 || raincallers.size > 0 || sluices.size > 0 || harvesters.size > 0 || feeders.size > 0 || porters.size > 0 || collectors.size > 0 || shearers.size > 0 || grinders.size > 0 || bakers.size > 0 || extractors.size > 0 || incubators.size > 0 || fishers.size > 0 || smokers.size > 0 || foragers.size > 0 || dryers.size > 0 || dredges.size > 0 || steamers.size > 0 || gardeners.size > 0 || roasters.size > 0 || florists.size > 0 || dyehouses.size > 0 || weavers.size > 0 || fertilizers.size > 0 || healers.size > 0 || canteens.size > 0 || keepers.size > 0 || menders.size > 0 || barters.size > 0 || milkmaids.size > 0 || miners.size > 0 || kennels.size > 0 || butchers.size > 0 || brewers.size > 0 || cupbearers.size > 0 || waterbearers.size > 0 || swineherds.size > 0 || outfitters.size > 0 || lumberjacks.size > 0 || foresters.size > 0 || colliers.size > 0 || confectioners.size > 0 || chapels.size > 0 || smiths.size > 0 || sculptors.size > 0 || masons.size > 0 || mechanics.size > 0 || carpenters.size > 0 || lamplighters.size > 0 || tamers.size > 0 || herders.size > 0 || stablers.size > 0 || cheesemakers.size > 0 || carvers.size > 0 || observers.size > 0 ||
       targets.size > 0) {
     const hit = raycastBlock();
     if (hit && hit.prev) {
@@ -8990,6 +9045,11 @@ function startBreakOrAttack() {
       }
       if (dousers.has(key)) {
         breakDouser(key);
+        triggerSwing();
+        return;
+      }
+      if (frosters.has(key)) {
+        breakFroster(key);
         triggerSwing();
         return;
       }
@@ -10523,7 +10583,7 @@ function torchCellFree(x, y, z) {
       inverters.has(torchKey(x, y, z)) ||
       buttons.has(torchKey(x, y, z)) ||
       latches.has(torchKey(x, y, z)) || turrets.has(torchKey(x, y, z)) || bells.has(torchKey(x, y, z)) ||
-      pistons.has(torchKey(x, y, z)) || fans.has(torchKey(x, y, z)) || dousers.has(torchKey(x, y, z)) || mortars.has(torchKey(x, y, z)) || musicboxes.has(torchKey(x, y, z)) || portals.has(torchKey(x, y, z)) || bridges.has(torchKey(x, y, z)) || bridgePanels.has(torchKey(x, y, z)) || raincallers.has(torchKey(x, y, z)) || sluices.has(torchKey(x, y, z)) || harvesters.has(torchKey(x, y, z)) || feeders.has(torchKey(x, y, z)) || porters.has(torchKey(x, y, z)) || collectors.has(torchKey(x, y, z)) || shearers.has(torchKey(x, y, z)) || grinders.has(torchKey(x, y, z)) || bakers.has(torchKey(x, y, z)) || extractors.has(torchKey(x, y, z)) || incubators.has(torchKey(x, y, z)) || fishers.has(torchKey(x, y, z)) || smokers.has(torchKey(x, y, z)) || foragers.has(torchKey(x, y, z)) || dryers.has(torchKey(x, y, z)) || dredges.has(torchKey(x, y, z)) || steamers.has(torchKey(x, y, z)) || gardeners.has(torchKey(x, y, z)) || roasters.has(torchKey(x, y, z)) || florists.has(torchKey(x, y, z)) || dyehouses.has(torchKey(x, y, z)) || weavers.has(torchKey(x, y, z)) || fertilizers.has(torchKey(x, y, z)) || healers.has(torchKey(x, y, z)) || canteens.has(torchKey(x, y, z)) || keepers.has(torchKey(x, y, z)) || menders.has(torchKey(x, y, z)) || barters.has(torchKey(x, y, z)) || milkmaids.has(torchKey(x, y, z)) || miners.has(torchKey(x, y, z)) || kennels.has(torchKey(x, y, z)) || butchers.has(torchKey(x, y, z)) || brewers.has(torchKey(x, y, z)) || cupbearers.has(torchKey(x, y, z)) || waterbearers.has(torchKey(x, y, z)) || swineherds.has(torchKey(x, y, z)) || outfitters.has(torchKey(x, y, z)) || lumberjacks.has(torchKey(x, y, z)) || foresters.has(torchKey(x, y, z)) || colliers.has(torchKey(x, y, z)) || confectioners.has(torchKey(x, y, z)) || chapels.has(torchKey(x, y, z)) || smiths.has(torchKey(x, y, z)) || sculptors.has(torchKey(x, y, z)) ||
+      pistons.has(torchKey(x, y, z)) || fans.has(torchKey(x, y, z)) || dousers.has(torchKey(x, y, z)) || frosters.has(torchKey(x, y, z)) || mortars.has(torchKey(x, y, z)) || musicboxes.has(torchKey(x, y, z)) || portals.has(torchKey(x, y, z)) || bridges.has(torchKey(x, y, z)) || bridgePanels.has(torchKey(x, y, z)) || raincallers.has(torchKey(x, y, z)) || sluices.has(torchKey(x, y, z)) || harvesters.has(torchKey(x, y, z)) || feeders.has(torchKey(x, y, z)) || porters.has(torchKey(x, y, z)) || collectors.has(torchKey(x, y, z)) || shearers.has(torchKey(x, y, z)) || grinders.has(torchKey(x, y, z)) || bakers.has(torchKey(x, y, z)) || extractors.has(torchKey(x, y, z)) || incubators.has(torchKey(x, y, z)) || fishers.has(torchKey(x, y, z)) || smokers.has(torchKey(x, y, z)) || foragers.has(torchKey(x, y, z)) || dryers.has(torchKey(x, y, z)) || dredges.has(torchKey(x, y, z)) || steamers.has(torchKey(x, y, z)) || gardeners.has(torchKey(x, y, z)) || roasters.has(torchKey(x, y, z)) || florists.has(torchKey(x, y, z)) || dyehouses.has(torchKey(x, y, z)) || weavers.has(torchKey(x, y, z)) || fertilizers.has(torchKey(x, y, z)) || healers.has(torchKey(x, y, z)) || canteens.has(torchKey(x, y, z)) || keepers.has(torchKey(x, y, z)) || menders.has(torchKey(x, y, z)) || barters.has(torchKey(x, y, z)) || milkmaids.has(torchKey(x, y, z)) || miners.has(torchKey(x, y, z)) || kennels.has(torchKey(x, y, z)) || butchers.has(torchKey(x, y, z)) || brewers.has(torchKey(x, y, z)) || cupbearers.has(torchKey(x, y, z)) || waterbearers.has(torchKey(x, y, z)) || swineherds.has(torchKey(x, y, z)) || outfitters.has(torchKey(x, y, z)) || lumberjacks.has(torchKey(x, y, z)) || foresters.has(torchKey(x, y, z)) || colliers.has(torchKey(x, y, z)) || confectioners.has(torchKey(x, y, z)) || chapels.has(torchKey(x, y, z)) || smiths.has(torchKey(x, y, z)) || sculptors.has(torchKey(x, y, z)) ||
       masons.has(torchKey(x, y, z)) || mechanics.has(torchKey(x, y, z)) ||
       carpenters.has(torchKey(x, y, z)) ||
       lamplighters.has(torchKey(x, y, z)) || tamers.has(torchKey(x, y, z)) || herders.has(torchKey(x, y, z)) || stablers.has(torchKey(x, y, z)) || cheesemakers.has(torchKey(x, y, z)) || carvers.has(torchKey(x, y, z)) || scribes.has(torchKey(x, y, z)) ||
@@ -10704,7 +10764,7 @@ function placeLadder(hit) {
       inverters.has(ladderKey(x, y, z)) ||
       buttons.has(ladderKey(x, y, z)) ||
       latches.has(ladderKey(x, y, z)) || turrets.has(ladderKey(x, y, z)) || bells.has(ladderKey(x, y, z)) ||
-      pistons.has(ladderKey(x, y, z)) || fans.has(ladderKey(x, y, z)) || dousers.has(ladderKey(x, y, z)) || mortars.has(ladderKey(x, y, z)) || musicboxes.has(ladderKey(x, y, z)) || portals.has(ladderKey(x, y, z)) || bridges.has(ladderKey(x, y, z)) || bridgePanels.has(ladderKey(x, y, z)) || raincallers.has(ladderKey(x, y, z)) || sluices.has(ladderKey(x, y, z)) || harvesters.has(ladderKey(x, y, z)) || feeders.has(ladderKey(x, y, z)) || porters.has(ladderKey(x, y, z)) || collectors.has(ladderKey(x, y, z)) || shearers.has(ladderKey(x, y, z)) || grinders.has(ladderKey(x, y, z)) || bakers.has(ladderKey(x, y, z)) || extractors.has(ladderKey(x, y, z)) || incubators.has(ladderKey(x, y, z)) || fishers.has(ladderKey(x, y, z)) || smokers.has(ladderKey(x, y, z)) || foragers.has(ladderKey(x, y, z)) || dryers.has(ladderKey(x, y, z)) || dredges.has(ladderKey(x, y, z)) || steamers.has(ladderKey(x, y, z)) || gardeners.has(ladderKey(x, y, z)) || roasters.has(ladderKey(x, y, z)) || florists.has(ladderKey(x, y, z)) || dyehouses.has(ladderKey(x, y, z)) || weavers.has(ladderKey(x, y, z)) || fertilizers.has(ladderKey(x, y, z)) || healers.has(ladderKey(x, y, z)) || canteens.has(ladderKey(x, y, z)) || keepers.has(ladderKey(x, y, z)) || menders.has(ladderKey(x, y, z)) || barters.has(ladderKey(x, y, z)) || milkmaids.has(ladderKey(x, y, z)) || miners.has(ladderKey(x, y, z)) || kennels.has(ladderKey(x, y, z)) || butchers.has(ladderKey(x, y, z)) || brewers.has(ladderKey(x, y, z)) || cupbearers.has(ladderKey(x, y, z)) || waterbearers.has(ladderKey(x, y, z)) || swineherds.has(ladderKey(x, y, z)) || outfitters.has(ladderKey(x, y, z)) || lumberjacks.has(ladderKey(x, y, z)) || foresters.has(ladderKey(x, y, z)) || colliers.has(ladderKey(x, y, z)) || confectioners.has(ladderKey(x, y, z)) || chapels.has(ladderKey(x, y, z)) || smiths.has(ladderKey(x, y, z)) || sculptors.has(ladderKey(x, y, z)) ||
+      pistons.has(ladderKey(x, y, z)) || fans.has(ladderKey(x, y, z)) || dousers.has(ladderKey(x, y, z)) || frosters.has(ladderKey(x, y, z)) || mortars.has(ladderKey(x, y, z)) || musicboxes.has(ladderKey(x, y, z)) || portals.has(ladderKey(x, y, z)) || bridges.has(ladderKey(x, y, z)) || bridgePanels.has(ladderKey(x, y, z)) || raincallers.has(ladderKey(x, y, z)) || sluices.has(ladderKey(x, y, z)) || harvesters.has(ladderKey(x, y, z)) || feeders.has(ladderKey(x, y, z)) || porters.has(ladderKey(x, y, z)) || collectors.has(ladderKey(x, y, z)) || shearers.has(ladderKey(x, y, z)) || grinders.has(ladderKey(x, y, z)) || bakers.has(ladderKey(x, y, z)) || extractors.has(ladderKey(x, y, z)) || incubators.has(ladderKey(x, y, z)) || fishers.has(ladderKey(x, y, z)) || smokers.has(ladderKey(x, y, z)) || foragers.has(ladderKey(x, y, z)) || dryers.has(ladderKey(x, y, z)) || dredges.has(ladderKey(x, y, z)) || steamers.has(ladderKey(x, y, z)) || gardeners.has(ladderKey(x, y, z)) || roasters.has(ladderKey(x, y, z)) || florists.has(ladderKey(x, y, z)) || dyehouses.has(ladderKey(x, y, z)) || weavers.has(ladderKey(x, y, z)) || fertilizers.has(ladderKey(x, y, z)) || healers.has(ladderKey(x, y, z)) || canteens.has(ladderKey(x, y, z)) || keepers.has(ladderKey(x, y, z)) || menders.has(ladderKey(x, y, z)) || barters.has(ladderKey(x, y, z)) || milkmaids.has(ladderKey(x, y, z)) || miners.has(ladderKey(x, y, z)) || kennels.has(ladderKey(x, y, z)) || butchers.has(ladderKey(x, y, z)) || brewers.has(ladderKey(x, y, z)) || cupbearers.has(ladderKey(x, y, z)) || waterbearers.has(ladderKey(x, y, z)) || swineherds.has(ladderKey(x, y, z)) || outfitters.has(ladderKey(x, y, z)) || lumberjacks.has(ladderKey(x, y, z)) || foresters.has(ladderKey(x, y, z)) || colliers.has(ladderKey(x, y, z)) || confectioners.has(ladderKey(x, y, z)) || chapels.has(ladderKey(x, y, z)) || smiths.has(ladderKey(x, y, z)) || sculptors.has(ladderKey(x, y, z)) ||
       observers.has(ladderKey(x, y, z)) || targets.has(ladderKey(x, y, z)) || tripwires.has(ladderKey(x, y, z))) return false;
   // Напрямок від клітинки драбини до блока, по якому клікнули
   const sx = hit.block[0] - x, sy = hit.block[1] - y, sz = hit.block[2] - z;
@@ -10917,7 +10977,7 @@ function placeDoor(hit) {
         beehives.has(k) || scarecrows.has(k) || anvils.has(k) || chests.has(k) || mills.has(k) ||
         lightningRods.has(k) ||
         mushrooms.has(k) || flowers.has(k) || plates.has(k) || notes.has(k) ||
-      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
+      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
   }
   if (!isSolid(blockAt(x, y - 1, z))) return false;   // потрібна тверда підлога
   // Не ставити двері всередину гравця (колона з двох клітинок)
@@ -11186,7 +11246,7 @@ function fenceCellFree(x, y, z) {
          !lightningRods.has(k) &&
          !mushrooms.has(k) && !flowers.has(k) && !plates.has(k) && !notes.has(k) &&
          !levers.has(k) && !wires.has(k) && !lamps.has(k) && !sensors.has(k) && !inverters.has(k) && !buttons.has(k) &&
-         !latches.has(k) && !turrets.has(k) && !bells.has(k) && !heralds.has(k) && !pistons.has(k) && !fans.has(k) && !dousers.has(k) && !mortars.has(k) && !musicboxes.has(k) && !portals.has(k) && !bridges.has(k) && !bridgePanels.has(k) && !raincallers.has(k) && !sluices.has(k) && !harvesters.has(k) && !feeders.has(k) && !porters.has(k) && !collectors.has(k) && !shearers.has(k) && !grinders.has(k) && !bakers.has(k) && !extractors.has(k) && !incubators.has(k) && !fishers.has(k) && !smokers.has(k) && !foragers.has(k) && !dryers.has(k) && !dredges.has(k) && !steamers.has(k) && !gardeners.has(k) && !roasters.has(k) && !florists.has(k) && !dyehouses.has(k) && !weavers.has(k) && !fertilizers.has(k) && !healers.has(k) && !canteens.has(k) && !keepers.has(k) && !menders.has(k) && !barters.has(k) && !milkmaids.has(k) && !miners.has(k) && !kennels.has(k) && !butchers.has(k) && !brewers.has(k) && !cupbearers.has(k) && !waterbearers.has(k) && !swineherds.has(k) && !outfitters.has(k) && !lumberjacks.has(k) && !foresters.has(k) && !colliers.has(k) && !confectioners.has(k) && !chapels.has(k) && !smiths.has(k) && !sculptors.has(k) && !masons.has(k) && !mechanics.has(k) && !carpenters.has(k) && !lamplighters.has(k) && !tamers.has(k) && !herders.has(k) && !stablers.has(k) && !cheesemakers.has(k) && !carvers.has(k) && !scribes.has(k) && !sorters.has(k) && !pigeonposts.has(k) && !loaders.has(k) && !observers.has(k) && !weighers.has(k) && !clocks.has(k) && !echoers.has(k) && !photographers.has(k) && !keylocks.has(k) && !beacons.has(k) && !listeners.has(k) && !targets.has(k) && !tripwires.has(k);
+         !latches.has(k) && !turrets.has(k) && !bells.has(k) && !heralds.has(k) && !pistons.has(k) && !fans.has(k) && !dousers.has(k) && !frosters.has(k) && !mortars.has(k) && !musicboxes.has(k) && !portals.has(k) && !bridges.has(k) && !bridgePanels.has(k) && !raincallers.has(k) && !sluices.has(k) && !harvesters.has(k) && !feeders.has(k) && !porters.has(k) && !collectors.has(k) && !shearers.has(k) && !grinders.has(k) && !bakers.has(k) && !extractors.has(k) && !incubators.has(k) && !fishers.has(k) && !smokers.has(k) && !foragers.has(k) && !dryers.has(k) && !dredges.has(k) && !steamers.has(k) && !gardeners.has(k) && !roasters.has(k) && !florists.has(k) && !dyehouses.has(k) && !weavers.has(k) && !fertilizers.has(k) && !healers.has(k) && !canteens.has(k) && !keepers.has(k) && !menders.has(k) && !barters.has(k) && !milkmaids.has(k) && !miners.has(k) && !kennels.has(k) && !butchers.has(k) && !brewers.has(k) && !cupbearers.has(k) && !waterbearers.has(k) && !swineherds.has(k) && !outfitters.has(k) && !lumberjacks.has(k) && !foresters.has(k) && !colliers.has(k) && !confectioners.has(k) && !chapels.has(k) && !smiths.has(k) && !sculptors.has(k) && !masons.has(k) && !mechanics.has(k) && !carpenters.has(k) && !lamplighters.has(k) && !tamers.has(k) && !herders.has(k) && !stablers.has(k) && !cheesemakers.has(k) && !carvers.has(k) && !scribes.has(k) && !sorters.has(k) && !pigeonposts.has(k) && !loaders.has(k) && !observers.has(k) && !weighers.has(k) && !clocks.has(k) && !echoers.has(k) && !photographers.has(k) && !keylocks.has(k) && !beacons.has(k) && !listeners.has(k) && !targets.has(k) && !tripwires.has(k);
 }
 
 // Не ставити огорожу всередину гравця (колізія накриває і клітинку вище)
@@ -11368,7 +11428,7 @@ function plantCrop(hit) {
       sensors.has(cropKey(x, y, z)) || inverters.has(cropKey(x, y, z)) ||
       buttons.has(cropKey(x, y, z)) ||
       latches.has(cropKey(x, y, z)) || turrets.has(cropKey(x, y, z)) || bells.has(cropKey(x, y, z)) ||
-      pistons.has(cropKey(x, y, z)) || fans.has(cropKey(x, y, z)) || dousers.has(cropKey(x, y, z)) || mortars.has(cropKey(x, y, z)) || musicboxes.has(cropKey(x, y, z)) || portals.has(cropKey(x, y, z)) || bridges.has(cropKey(x, y, z)) || bridgePanels.has(cropKey(x, y, z)) || raincallers.has(cropKey(x, y, z)) || sluices.has(cropKey(x, y, z)) || harvesters.has(cropKey(x, y, z)) || feeders.has(cropKey(x, y, z)) || porters.has(cropKey(x, y, z)) || collectors.has(cropKey(x, y, z)) || shearers.has(cropKey(x, y, z)) || grinders.has(cropKey(x, y, z)) || bakers.has(cropKey(x, y, z)) || extractors.has(cropKey(x, y, z)) || incubators.has(cropKey(x, y, z)) || fishers.has(cropKey(x, y, z)) || smokers.has(cropKey(x, y, z)) || foragers.has(cropKey(x, y, z)) || dryers.has(cropKey(x, y, z)) || dredges.has(cropKey(x, y, z)) || steamers.has(cropKey(x, y, z)) || gardeners.has(cropKey(x, y, z)) || roasters.has(cropKey(x, y, z)) || florists.has(cropKey(x, y, z)) || dyehouses.has(cropKey(x, y, z)) || weavers.has(cropKey(x, y, z)) || fertilizers.has(cropKey(x, y, z)) || healers.has(cropKey(x, y, z)) || canteens.has(cropKey(x, y, z)) || keepers.has(cropKey(x, y, z)) || menders.has(cropKey(x, y, z)) || barters.has(cropKey(x, y, z)) || milkmaids.has(cropKey(x, y, z)) || miners.has(cropKey(x, y, z)) || kennels.has(cropKey(x, y, z)) || butchers.has(cropKey(x, y, z)) || brewers.has(cropKey(x, y, z)) || cupbearers.has(cropKey(x, y, z)) || waterbearers.has(cropKey(x, y, z)) || swineherds.has(cropKey(x, y, z)) || outfitters.has(cropKey(x, y, z)) || lumberjacks.has(cropKey(x, y, z)) || foresters.has(cropKey(x, y, z)) || colliers.has(cropKey(x, y, z)) || confectioners.has(cropKey(x, y, z)) || chapels.has(cropKey(x, y, z)) || smiths.has(cropKey(x, y, z)) || sculptors.has(cropKey(x, y, z)) || masons.has(cropKey(x, y, z)) || mechanics.has(cropKey(x, y, z)) || carpenters.has(cropKey(x, y, z)) || lamplighters.has(cropKey(x, y, z)) || tamers.has(cropKey(x, y, z)) || herders.has(cropKey(x, y, z)) || stablers.has(cropKey(x, y, z)) || cheesemakers.has(cropKey(x, y, z)) || carvers.has(cropKey(x, y, z)) || scribes.has(cropKey(x, y, z)) ||
+      pistons.has(cropKey(x, y, z)) || fans.has(cropKey(x, y, z)) || dousers.has(cropKey(x, y, z)) || frosters.has(cropKey(x, y, z)) || mortars.has(cropKey(x, y, z)) || musicboxes.has(cropKey(x, y, z)) || portals.has(cropKey(x, y, z)) || bridges.has(cropKey(x, y, z)) || bridgePanels.has(cropKey(x, y, z)) || raincallers.has(cropKey(x, y, z)) || sluices.has(cropKey(x, y, z)) || harvesters.has(cropKey(x, y, z)) || feeders.has(cropKey(x, y, z)) || porters.has(cropKey(x, y, z)) || collectors.has(cropKey(x, y, z)) || shearers.has(cropKey(x, y, z)) || grinders.has(cropKey(x, y, z)) || bakers.has(cropKey(x, y, z)) || extractors.has(cropKey(x, y, z)) || incubators.has(cropKey(x, y, z)) || fishers.has(cropKey(x, y, z)) || smokers.has(cropKey(x, y, z)) || foragers.has(cropKey(x, y, z)) || dryers.has(cropKey(x, y, z)) || dredges.has(cropKey(x, y, z)) || steamers.has(cropKey(x, y, z)) || gardeners.has(cropKey(x, y, z)) || roasters.has(cropKey(x, y, z)) || florists.has(cropKey(x, y, z)) || dyehouses.has(cropKey(x, y, z)) || weavers.has(cropKey(x, y, z)) || fertilizers.has(cropKey(x, y, z)) || healers.has(cropKey(x, y, z)) || canteens.has(cropKey(x, y, z)) || keepers.has(cropKey(x, y, z)) || menders.has(cropKey(x, y, z)) || barters.has(cropKey(x, y, z)) || milkmaids.has(cropKey(x, y, z)) || miners.has(cropKey(x, y, z)) || kennels.has(cropKey(x, y, z)) || butchers.has(cropKey(x, y, z)) || brewers.has(cropKey(x, y, z)) || cupbearers.has(cropKey(x, y, z)) || waterbearers.has(cropKey(x, y, z)) || swineherds.has(cropKey(x, y, z)) || outfitters.has(cropKey(x, y, z)) || lumberjacks.has(cropKey(x, y, z)) || foresters.has(cropKey(x, y, z)) || colliers.has(cropKey(x, y, z)) || confectioners.has(cropKey(x, y, z)) || chapels.has(cropKey(x, y, z)) || smiths.has(cropKey(x, y, z)) || sculptors.has(cropKey(x, y, z)) || masons.has(cropKey(x, y, z)) || mechanics.has(cropKey(x, y, z)) || carpenters.has(cropKey(x, y, z)) || lamplighters.has(cropKey(x, y, z)) || tamers.has(cropKey(x, y, z)) || herders.has(cropKey(x, y, z)) || stablers.has(cropKey(x, y, z)) || cheesemakers.has(cropKey(x, y, z)) || carvers.has(cropKey(x, y, z)) || scribes.has(cropKey(x, y, z)) ||
       observers.has(cropKey(x, y, z)) || targets.has(cropKey(x, y, z)) || tripwires.has(cropKey(x, y, z))) return false;
   if (!cropSupportable(blockAt(x, y - 1, z))) return false;  // лише на грунті
   if (!addCrop(x, y, z)) return false;
@@ -11559,7 +11619,7 @@ function saplingCellFree(x, y, z) {
       sensors.has(saplingKey(x, y, z)) || inverters.has(saplingKey(x, y, z)) ||
       buttons.has(saplingKey(x, y, z)) ||
       latches.has(saplingKey(x, y, z)) || turrets.has(saplingKey(x, y, z)) || bells.has(saplingKey(x, y, z)) ||
-      pistons.has(saplingKey(x, y, z)) || fans.has(saplingKey(x, y, z)) || dousers.has(saplingKey(x, y, z)) || mortars.has(saplingKey(x, y, z)) || musicboxes.has(saplingKey(x, y, z)) || portals.has(saplingKey(x, y, z)) || bridges.has(saplingKey(x, y, z)) || bridgePanels.has(saplingKey(x, y, z)) || raincallers.has(saplingKey(x, y, z)) || sluices.has(saplingKey(x, y, z)) || harvesters.has(saplingKey(x, y, z)) || feeders.has(saplingKey(x, y, z)) || porters.has(saplingKey(x, y, z)) || collectors.has(saplingKey(x, y, z)) || shearers.has(saplingKey(x, y, z)) || grinders.has(saplingKey(x, y, z)) || bakers.has(saplingKey(x, y, z)) || extractors.has(saplingKey(x, y, z)) || incubators.has(saplingKey(x, y, z)) || fishers.has(saplingKey(x, y, z)) || smokers.has(saplingKey(x, y, z)) || foragers.has(saplingKey(x, y, z)) || dryers.has(saplingKey(x, y, z)) || dredges.has(saplingKey(x, y, z)) || steamers.has(saplingKey(x, y, z)) || gardeners.has(saplingKey(x, y, z)) || roasters.has(saplingKey(x, y, z)) || florists.has(saplingKey(x, y, z)) || dyehouses.has(saplingKey(x, y, z)) || weavers.has(saplingKey(x, y, z)) || fertilizers.has(saplingKey(x, y, z)) || healers.has(saplingKey(x, y, z)) || canteens.has(saplingKey(x, y, z)) || keepers.has(saplingKey(x, y, z)) || menders.has(saplingKey(x, y, z)) || barters.has(saplingKey(x, y, z)) || milkmaids.has(saplingKey(x, y, z)) || miners.has(saplingKey(x, y, z)) || kennels.has(saplingKey(x, y, z)) || butchers.has(saplingKey(x, y, z)) || brewers.has(saplingKey(x, y, z)) || cupbearers.has(saplingKey(x, y, z)) || waterbearers.has(saplingKey(x, y, z)) || swineherds.has(saplingKey(x, y, z)) || outfitters.has(saplingKey(x, y, z)) || lumberjacks.has(saplingKey(x, y, z)) || foresters.has(saplingKey(x, y, z)) || colliers.has(saplingKey(x, y, z)) || confectioners.has(saplingKey(x, y, z)) || chapels.has(saplingKey(x, y, z)) || smiths.has(saplingKey(x, y, z)) || sculptors.has(saplingKey(x, y, z)) ||
+      pistons.has(saplingKey(x, y, z)) || fans.has(saplingKey(x, y, z)) || dousers.has(saplingKey(x, y, z)) || frosters.has(saplingKey(x, y, z)) || mortars.has(saplingKey(x, y, z)) || musicboxes.has(saplingKey(x, y, z)) || portals.has(saplingKey(x, y, z)) || bridges.has(saplingKey(x, y, z)) || bridgePanels.has(saplingKey(x, y, z)) || raincallers.has(saplingKey(x, y, z)) || sluices.has(saplingKey(x, y, z)) || harvesters.has(saplingKey(x, y, z)) || feeders.has(saplingKey(x, y, z)) || porters.has(saplingKey(x, y, z)) || collectors.has(saplingKey(x, y, z)) || shearers.has(saplingKey(x, y, z)) || grinders.has(saplingKey(x, y, z)) || bakers.has(saplingKey(x, y, z)) || extractors.has(saplingKey(x, y, z)) || incubators.has(saplingKey(x, y, z)) || fishers.has(saplingKey(x, y, z)) || smokers.has(saplingKey(x, y, z)) || foragers.has(saplingKey(x, y, z)) || dryers.has(saplingKey(x, y, z)) || dredges.has(saplingKey(x, y, z)) || steamers.has(saplingKey(x, y, z)) || gardeners.has(saplingKey(x, y, z)) || roasters.has(saplingKey(x, y, z)) || florists.has(saplingKey(x, y, z)) || dyehouses.has(saplingKey(x, y, z)) || weavers.has(saplingKey(x, y, z)) || fertilizers.has(saplingKey(x, y, z)) || healers.has(saplingKey(x, y, z)) || canteens.has(saplingKey(x, y, z)) || keepers.has(saplingKey(x, y, z)) || menders.has(saplingKey(x, y, z)) || barters.has(saplingKey(x, y, z)) || milkmaids.has(saplingKey(x, y, z)) || miners.has(saplingKey(x, y, z)) || kennels.has(saplingKey(x, y, z)) || butchers.has(saplingKey(x, y, z)) || brewers.has(saplingKey(x, y, z)) || cupbearers.has(saplingKey(x, y, z)) || waterbearers.has(saplingKey(x, y, z)) || swineherds.has(saplingKey(x, y, z)) || outfitters.has(saplingKey(x, y, z)) || lumberjacks.has(saplingKey(x, y, z)) || foresters.has(saplingKey(x, y, z)) || colliers.has(saplingKey(x, y, z)) || confectioners.has(saplingKey(x, y, z)) || chapels.has(saplingKey(x, y, z)) || smiths.has(saplingKey(x, y, z)) || sculptors.has(saplingKey(x, y, z)) ||
       observers.has(saplingKey(x, y, z)) || targets.has(saplingKey(x, y, z)) || tripwires.has(saplingKey(x, y, z))) return false;
   if (!cropSupportable(blockAt(x, y - 1, z))) return false;  // лише на грунті
   return true;
@@ -11731,7 +11791,7 @@ function placeBed(hit) {
       sensors.has(bedKey(x, y, z)) || inverters.has(bedKey(x, y, z)) ||
       buttons.has(bedKey(x, y, z)) ||
       latches.has(bedKey(x, y, z)) || turrets.has(bedKey(x, y, z)) || bells.has(bedKey(x, y, z)) ||
-      pistons.has(bedKey(x, y, z)) || fans.has(bedKey(x, y, z)) || dousers.has(bedKey(x, y, z)) || mortars.has(bedKey(x, y, z)) || musicboxes.has(bedKey(x, y, z)) || portals.has(bedKey(x, y, z)) || bridges.has(bedKey(x, y, z)) || bridgePanels.has(bedKey(x, y, z)) || raincallers.has(bedKey(x, y, z)) || sluices.has(bedKey(x, y, z)) || harvesters.has(bedKey(x, y, z)) || feeders.has(bedKey(x, y, z)) || porters.has(bedKey(x, y, z)) || collectors.has(bedKey(x, y, z)) || shearers.has(bedKey(x, y, z)) || grinders.has(bedKey(x, y, z)) || bakers.has(bedKey(x, y, z)) || extractors.has(bedKey(x, y, z)) || incubators.has(bedKey(x, y, z)) || fishers.has(bedKey(x, y, z)) || smokers.has(bedKey(x, y, z)) || foragers.has(bedKey(x, y, z)) || dryers.has(bedKey(x, y, z)) || dredges.has(bedKey(x, y, z)) || steamers.has(bedKey(x, y, z)) || gardeners.has(bedKey(x, y, z)) || roasters.has(bedKey(x, y, z)) || florists.has(bedKey(x, y, z)) || dyehouses.has(bedKey(x, y, z)) || weavers.has(bedKey(x, y, z)) || fertilizers.has(bedKey(x, y, z)) || healers.has(bedKey(x, y, z)) || canteens.has(bedKey(x, y, z)) || keepers.has(bedKey(x, y, z)) || menders.has(bedKey(x, y, z)) || barters.has(bedKey(x, y, z)) || milkmaids.has(bedKey(x, y, z)) || miners.has(bedKey(x, y, z)) || kennels.has(bedKey(x, y, z)) || butchers.has(bedKey(x, y, z)) || brewers.has(bedKey(x, y, z)) || cupbearers.has(bedKey(x, y, z)) || waterbearers.has(bedKey(x, y, z)) || swineherds.has(bedKey(x, y, z)) || outfitters.has(bedKey(x, y, z)) || lumberjacks.has(bedKey(x, y, z)) || foresters.has(bedKey(x, y, z)) || colliers.has(bedKey(x, y, z)) || confectioners.has(bedKey(x, y, z)) || chapels.has(bedKey(x, y, z)) || smiths.has(bedKey(x, y, z)) || sculptors.has(bedKey(x, y, z)) ||
+      pistons.has(bedKey(x, y, z)) || fans.has(bedKey(x, y, z)) || dousers.has(bedKey(x, y, z)) || frosters.has(bedKey(x, y, z)) || mortars.has(bedKey(x, y, z)) || musicboxes.has(bedKey(x, y, z)) || portals.has(bedKey(x, y, z)) || bridges.has(bedKey(x, y, z)) || bridgePanels.has(bedKey(x, y, z)) || raincallers.has(bedKey(x, y, z)) || sluices.has(bedKey(x, y, z)) || harvesters.has(bedKey(x, y, z)) || feeders.has(bedKey(x, y, z)) || porters.has(bedKey(x, y, z)) || collectors.has(bedKey(x, y, z)) || shearers.has(bedKey(x, y, z)) || grinders.has(bedKey(x, y, z)) || bakers.has(bedKey(x, y, z)) || extractors.has(bedKey(x, y, z)) || incubators.has(bedKey(x, y, z)) || fishers.has(bedKey(x, y, z)) || smokers.has(bedKey(x, y, z)) || foragers.has(bedKey(x, y, z)) || dryers.has(bedKey(x, y, z)) || dredges.has(bedKey(x, y, z)) || steamers.has(bedKey(x, y, z)) || gardeners.has(bedKey(x, y, z)) || roasters.has(bedKey(x, y, z)) || florists.has(bedKey(x, y, z)) || dyehouses.has(bedKey(x, y, z)) || weavers.has(bedKey(x, y, z)) || fertilizers.has(bedKey(x, y, z)) || healers.has(bedKey(x, y, z)) || canteens.has(bedKey(x, y, z)) || keepers.has(bedKey(x, y, z)) || menders.has(bedKey(x, y, z)) || barters.has(bedKey(x, y, z)) || milkmaids.has(bedKey(x, y, z)) || miners.has(bedKey(x, y, z)) || kennels.has(bedKey(x, y, z)) || butchers.has(bedKey(x, y, z)) || brewers.has(bedKey(x, y, z)) || cupbearers.has(bedKey(x, y, z)) || waterbearers.has(bedKey(x, y, z)) || swineherds.has(bedKey(x, y, z)) || outfitters.has(bedKey(x, y, z)) || lumberjacks.has(bedKey(x, y, z)) || foresters.has(bedKey(x, y, z)) || colliers.has(bedKey(x, y, z)) || confectioners.has(bedKey(x, y, z)) || chapels.has(bedKey(x, y, z)) || smiths.has(bedKey(x, y, z)) || sculptors.has(bedKey(x, y, z)) ||
       observers.has(bedKey(x, y, z)) || targets.has(bedKey(x, y, z)) || tripwires.has(bedKey(x, y, z))) return false;
   if (!isSolid(blockAt(x, y - 1, z))) return false;           // потрібна тверда підлога
   // Не ставити ліжко всередину гравця
@@ -11977,7 +12037,7 @@ function signCellFree(x, y, z) {
          !fences.has(k) && !gates.has(k) && !saplings.has(k) && !mushrooms.has(k) &&
          !flowers.has(k) && !plates.has(k) && !notes.has(k) &&
          !levers.has(k) && !wires.has(k) && !lamps.has(k) && !sensors.has(k) && !inverters.has(k) && !buttons.has(k) &&
-         !latches.has(k) && !turrets.has(k) && !bells.has(k) && !heralds.has(k) && !pistons.has(k) && !fans.has(k) && !dousers.has(k) && !mortars.has(k) && !musicboxes.has(k) && !portals.has(k) && !bridges.has(k) && !bridgePanels.has(k) && !raincallers.has(k) && !sluices.has(k) && !harvesters.has(k) && !feeders.has(k) && !porters.has(k) && !collectors.has(k) && !shearers.has(k) && !grinders.has(k) && !bakers.has(k) && !extractors.has(k) && !incubators.has(k) && !fishers.has(k) && !smokers.has(k) && !foragers.has(k) && !dryers.has(k) && !dredges.has(k) && !steamers.has(k) && !gardeners.has(k) && !roasters.has(k) && !florists.has(k) && !dyehouses.has(k) && !weavers.has(k) && !fertilizers.has(k) && !healers.has(k) && !canteens.has(k) && !keepers.has(k) && !menders.has(k) && !barters.has(k) && !milkmaids.has(k) && !miners.has(k) && !kennels.has(k) && !butchers.has(k) && !brewers.has(k) && !cupbearers.has(k) && !waterbearers.has(k) && !swineherds.has(k) && !outfitters.has(k) && !lumberjacks.has(k) && !foresters.has(k) && !colliers.has(k) && !confectioners.has(k) && !chapels.has(k) && !smiths.has(k) && !sculptors.has(k) && !masons.has(k) && !mechanics.has(k) && !carpenters.has(k) && !lamplighters.has(k) && !tamers.has(k) && !herders.has(k) && !stablers.has(k) && !cheesemakers.has(k) && !carvers.has(k) && !scribes.has(k) && !sorters.has(k) && !pigeonposts.has(k) && !loaders.has(k) && !observers.has(k) && !weighers.has(k) && !clocks.has(k) && !echoers.has(k) && !photographers.has(k) && !keylocks.has(k) && !beacons.has(k) && !listeners.has(k) && !targets.has(k) && !tripwires.has(k);
+         !latches.has(k) && !turrets.has(k) && !bells.has(k) && !heralds.has(k) && !pistons.has(k) && !fans.has(k) && !dousers.has(k) && !frosters.has(k) && !mortars.has(k) && !musicboxes.has(k) && !portals.has(k) && !bridges.has(k) && !bridgePanels.has(k) && !raincallers.has(k) && !sluices.has(k) && !harvesters.has(k) && !feeders.has(k) && !porters.has(k) && !collectors.has(k) && !shearers.has(k) && !grinders.has(k) && !bakers.has(k) && !extractors.has(k) && !incubators.has(k) && !fishers.has(k) && !smokers.has(k) && !foragers.has(k) && !dryers.has(k) && !dredges.has(k) && !steamers.has(k) && !gardeners.has(k) && !roasters.has(k) && !florists.has(k) && !dyehouses.has(k) && !weavers.has(k) && !fertilizers.has(k) && !healers.has(k) && !canteens.has(k) && !keepers.has(k) && !menders.has(k) && !barters.has(k) && !milkmaids.has(k) && !miners.has(k) && !kennels.has(k) && !butchers.has(k) && !brewers.has(k) && !cupbearers.has(k) && !waterbearers.has(k) && !swineherds.has(k) && !outfitters.has(k) && !lumberjacks.has(k) && !foresters.has(k) && !colliers.has(k) && !confectioners.has(k) && !chapels.has(k) && !smiths.has(k) && !sculptors.has(k) && !masons.has(k) && !mechanics.has(k) && !carpenters.has(k) && !lamplighters.has(k) && !tamers.has(k) && !herders.has(k) && !stablers.has(k) && !cheesemakers.has(k) && !carvers.has(k) && !scribes.has(k) && !sorters.has(k) && !pigeonposts.has(k) && !loaders.has(k) && !observers.has(k) && !weighers.has(k) && !clocks.has(k) && !echoers.has(k) && !photographers.has(k) && !keylocks.has(k) && !beacons.has(k) && !listeners.has(k) && !targets.has(k) && !tripwires.has(k);
 }
 
 // ===== Редактор напису (створюється в JS — без правок HTML) =====
@@ -12153,6 +12213,17 @@ function updateMining(dt, hit) {
   }
 
   if (miningState.progress >= 1) {
+    // Крига — скута вода: вибита, чесно вертається джерелом, а не в
+    // торбу («постав-вибий» не друкує кригу з повітря)
+    if (id === ICE) {
+      spawnParticles(x + 0.5, y + 0.5, z + 0.5, blockColor(id), 12,
+        { radius: 0.4, speed: 3, upBias: 1.4, life: 0.6, size: 0.11 });
+      Sound.breakBlock(ICE);
+      setBlock(x, y, z, WATER);
+      iceCells.delete(key);
+      resetMining();
+      return;
+    }
     spawnParticles(x + 0.5, y + 0.5, z + 0.5, blockColor(id), 14,
       { radius: 0.45, speed: 3.5, upBias: 1.5, life: 0.7, size: 0.13 });
     Sound.breakBlock(id);
@@ -12679,7 +12750,7 @@ function placeRail(hit, det = false, pw = false, sw = false) {
       ladders.has(k) || saplings.has(k) || signs.has(k) || campfires.has(k) ||
       beehives.has(k) || scarecrows.has(k) || anvils.has(k) || chests.has(k) || mills.has(k) || mushrooms.has(k) ||
       flowers.has(k) || plates.has(k) || notes.has(k) ||
-      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) ||
+      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) ||
       lightningRods.has(k) ||
       doorAtCell(x, y, z) || fences.has(k) || gates.has(k)) return false;
   const nbr = [];
@@ -13375,7 +13446,7 @@ function breakPlate(key) {
 function placePlate(hit) {
   const [x, y, z] = hit.prev;
   const k = plateKey(x, y, z);
-  if (blockAt(x, y, z) !== AIR || plates.has(k) || notes.has(k) || levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) || torches.has(k) ||
+  if (blockAt(x, y, z) !== AIR || plates.has(k) || notes.has(k) || levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) || torches.has(k) ||
       ladders.has(k) || doorAtCell(x, y, z) || fences.has(k) || gates.has(k) ||
       saplings.has(k) || signs.has(k) || rails.has(k) || campfires.has(k) ||
       beehives.has(k) || scarecrows.has(k) || anvils.has(k) || chests.has(k) || mills.has(k) ||
@@ -13614,7 +13685,7 @@ function placeNote(hit) {
   const [x, y, z] = hit.prev;
   const k = noteKey(x, y, z);
   if (blockAt(x, y, z) !== AIR || notes.has(k) || plates.has(k) || levers.has(k) ||
-      wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) || torches.has(k) ||
+      wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) || torches.has(k) ||
       ladders.has(k) || doorAtCell(x, y, z) || fences.has(k) || gates.has(k) ||
       saplings.has(k) || signs.has(k) || rails.has(k) || campfires.has(k) ||
       beehives.has(k) || scarecrows.has(k) || anvils.has(k) || chests.has(k) || mills.has(k) ||
@@ -13723,6 +13794,8 @@ const bells = new Map();               // дзвони (секція нижче)
                                        // раніше за секцію
 const fans = new Map();                // міхи (секція нижче); реєстр тут —
                                        // гарди й линви бачать їх раніше за секцію
+const frosters = new Map();            // морозники (секція нижче); реєстр тут —
+                                       // з тих самих причин, що й гасники
 const dousers = new Map();             // гасники (секція нижче); реєстр тут —
                                        // гарди й линви бачать їх раніше за секцію
 const mortars = new Map();             // салютниці (секція нижче); реєстр тут —
@@ -13901,7 +13974,7 @@ function powerNodeAt(x, y, z) {
   const k = wireKey(x, y, z);
   if (wires.has(k) || levers.has(k) || plates.has(k) || sensors.has(k) ||
       inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) ||
-      bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) ||
+      bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) ||
       tripwires.has(k)) return true;
   const r = rails.get(k);
   return !!(r && r.det);   // датчикова рейка — теж вузол мережі
@@ -14018,7 +14091,7 @@ function breakWire(key) {
 function fixtureCellFree(x, y, z) {
   const k = leverKey(x, y, z);
   if (blockAt(x, y, z) !== AIR || plates.has(k) || notes.has(k) ||
-      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) ||
+      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) ||
       torches.has(k) ||
       ladders.has(k) || doorAtCell(x, y, z) || fences.has(k) || gates.has(k) ||
       saplings.has(k) || signs.has(k) || rails.has(k) || campfires.has(k) ||
@@ -14204,7 +14277,7 @@ const heldByPower = (tag) => powerHeld.has(tag) || powerNeed.has(tag);
 function updatePower(dt) {
   if (levers.size === 0 && wires.size === 0 && sensors.size === 0 &&
       inverters.size === 0 && buttons.size === 0 && latches.size === 0 &&
-      turrets.size === 0 && bells.size === 0 && heralds.size === 0 && pistons.size === 0 && fans.size === 0 && dousers.size === 0 && mortars.size === 0 && mortarRockets.length === 0 && musicboxes.size === 0 && portals.size === 0 && bridges.size === 0 && raincallers.size === 0 && sluices.size === 0 && harvesters.size === 0 && feeders.size === 0 && porters.size === 0 && collectors.size === 0 && shearers.size === 0 && grinders.size === 0 && bakers.size === 0 && extractors.size === 0 && incubators.size === 0 && fishers.size === 0 && smokers.size === 0 && foragers.size === 0 && dryers.size === 0 && dredges.size === 0 && steamers.size === 0 && gardeners.size === 0 && roasters.size === 0 && florists.size === 0 && dyehouses.size === 0 && weavers.size === 0 && fertilizers.size === 0 && healers.size === 0 && canteens.size === 0 && keepers.size === 0 && menders.size === 0 && barters.size === 0 && milkmaids.size === 0 && miners.size === 0 && kennels.size === 0 && butchers.size === 0 && brewers.size === 0 && cupbearers.size === 0 && waterbearers.size === 0 && swineherds.size === 0 && outfitters.size === 0 &&
+      turrets.size === 0 && bells.size === 0 && heralds.size === 0 && pistons.size === 0 && fans.size === 0 && dousers.size === 0 && frosters.size === 0 && mortars.size === 0 && mortarRockets.length === 0 && musicboxes.size === 0 && portals.size === 0 && bridges.size === 0 && raincallers.size === 0 && sluices.size === 0 && harvesters.size === 0 && feeders.size === 0 && porters.size === 0 && collectors.size === 0 && shearers.size === 0 && grinders.size === 0 && bakers.size === 0 && extractors.size === 0 && incubators.size === 0 && fishers.size === 0 && smokers.size === 0 && foragers.size === 0 && dryers.size === 0 && dredges.size === 0 && steamers.size === 0 && gardeners.size === 0 && roasters.size === 0 && florists.size === 0 && dyehouses.size === 0 && weavers.size === 0 && fertilizers.size === 0 && healers.size === 0 && canteens.size === 0 && keepers.size === 0 && menders.size === 0 && barters.size === 0 && milkmaids.size === 0 && miners.size === 0 && kennels.size === 0 && butchers.size === 0 && brewers.size === 0 && cupbearers.size === 0 && waterbearers.size === 0 && swineherds.size === 0 && outfitters.size === 0 &&
       lumberjacks.size === 0 && foresters.size === 0 && colliers.size === 0 && confectioners.size === 0 && chapels.size === 0 && smiths.size === 0 && sculptors.size === 0 && sorters.size === 0 && loaders.size === 0 && pigeonposts.size === 0 && observers.size === 0 && weighers.size === 0 && clocks.size === 0 && listeners.size === 0 && echoers.size === 0 && photographers.size === 0 && keylocks.size === 0 &&
       targets.size === 0 && tripwires.size === 0 &&
       detRailCount === 0 &&
@@ -14273,6 +14346,9 @@ function updatePower(dt) {
   // Гасники: опора, живлення поруч і хлюп щоподиху — після міхів,
   // з тих самих причин: читають стан минулого кадру
   updateDousers(dt);
+  // Морозники: опора, живлення поруч і подих морозу щоподиху — після
+  // гасників, з тих самих причин: читають стан минулого кадру
+  updateFrosters(dt);
   // Салютниці: опора, ловля фронту сигналу й політ ракет — після міхів,
   // з тих самих причин: читають стан минулого кадру
   updateMortars(dt);
@@ -17228,7 +17304,7 @@ function pistonDestFree(x, y, z) {
   const k = pistonKey(x, y, z);
   return !(plates.has(k) || notes.has(k) || levers.has(k) || wires.has(k) ||
     lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) ||
-    latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) || torches.has(k) ||
+    latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) || torches.has(k) ||
     ladders.has(k) || doorAtCell(x, y, z) || fences.has(k) || gates.has(k) ||
     saplings.has(k) || signs.has(k) || rails.has(k) || campfires.has(k) ||
     beehives.has(k) || scarecrows.has(k) || anvils.has(k) || chests.has(k) ||
@@ -17866,6 +17942,250 @@ function updateDousers(dt) {
 if (savedGame && Array.isArray(savedGame.dousers)) {
   for (const e of savedGame.dousers) {
     if (Array.isArray(e) && e.length >= 3) addDouser(e[0], e[1], e[2]);
+  }
+}
+
+// ============================================================
+// Морозник: мережа кує лід
+// ============================================================
+// Морозник — вихід мережі, що КУЄ ЛІД: срібна чаша з крижаним
+// кристалом на кам'яній тумбі. Поки поруч є живий сигнал (сусідні
+// клітинки, ±1 по всіх осях — як засвічується лампа), кристал сяє,
+// над чашею в'ється іній, і щоподиху (FROSTER_PERIOD) морозник студить
+// найближче ДЖЕРЕЛО води в колі FROSTER_R блоків (куб ±R по
+// горизонталі, ±Y по вертикалі — ТЕ САМЕ коло, яким хлюпає гасник:
+// брати й міряють світ однаково) на КРИГУ — новий воксельний блок, по
+// якому можна ходити (слизько!). Живе тіло мороз шанує: клітинку з
+// гравцем, нечистю чи звіром не кує. Крига чесна: жар упритул (лава,
+// багаття) топить її назад у воду, вибита ЛКМ — вертається джерелом.
+// Ставиться ПКМ на тверду опору, ЛКМ — розібрати; без опори чи під
+// зайнятою клітинкою — розсипається. Зберігається зі світом (позиція);
+// стан «сяє» не зберігається — мережа перерахує його першим же кадром;
+// реєстр криги відбудовується зі слідів edits. Механік відбудовує
+// морозник, як решту приладів. Нове дієслово — кувати лід.
+const FROSTER_MAX = 32;                // межа, щоб збереження не розросталося
+const FROSTER_R = 3;                   // коло кування по горизонталі — як хлюпає гасник
+const FROSTER_Y = 2;                   // і по вертикалі — не кує крізь стелю
+const FROSTER_PERIOD = 1.3;            // секунд між подихами — мороз набирається
+const ICE_STEER = 2.2;                 // як мляво ноги хапають лід (частка/с)
+const ICE_SLIDE_ACH = 12;              // блоків ковзання на «Ковзанку»
+const ICE_MELT_TICK = 0.9;             // секунд між оглядами криги на жар
+const frosterKey = leverKey;
+const iceKey = leverKey;
+
+const FROSTER_BASE_GEO = new THREE.BoxGeometry(0.34, 0.1, 0.34);
+const FROSTER_BASE_MAT = new THREE.MeshLambertMaterial({ color: 0x6f7680 });
+// Срібна чаша з інеєм на обідку, над нею — крижаний кристал
+const FROSTER_BOWL_GEO = new THREE.BoxGeometry(0.3, 0.18, 0.3);
+FROSTER_BOWL_GEO.translate(0, 0.19, 0);
+const FROSTER_BOWL_MAT = new THREE.MeshLambertMaterial({ color: 0xaab6c2 });
+const FROSTER_RIM_GEO = new THREE.BoxGeometry(0.34, 0.05, 0.34);
+FROSTER_RIM_GEO.translate(0, 0.305, 0);
+const FROSTER_RIM_MAT = new THREE.MeshLambertMaterial({ color: 0xdfe8ee });
+const FROSTER_CRYSTAL_GEO = new THREE.BoxGeometry(0.14, 0.2, 0.14);
+FROSTER_CRYSTAL_GEO.translate(0, 0.46, 0);
+FROSTER_CRYSTAL_GEO.rotateY(Math.PI / 4);
+const FROSTER_CRYSTAL_MAT = new THREE.MeshLambertMaterial({ color: 0x8fb8d8 });
+const FROSTER_CRYSTAL_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0xbfe6ff, emissive: 0x6fb8e8, emissiveIntensity: 0.7 });
+const FROSTER_FROST_COLOR = new THREE.Color(0xcfe8ff);
+const FROSTER_SPARK_COLOR = new THREE.Color(0xeaf6ff);
+
+function makeFrosterModel() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(FROSTER_BASE_GEO, FROSTER_BASE_MAT);
+  base.position.y = 0.05;
+  g.add(base);
+  g.add(new THREE.Mesh(FROSTER_BOWL_GEO, FROSTER_BOWL_MAT));
+  g.add(new THREE.Mesh(FROSTER_RIM_GEO, FROSTER_RIM_MAT));
+  const crystal = new THREE.Mesh(FROSTER_CRYSTAL_GEO, FROSTER_CRYSTAL_MAT);
+  g.add(crystal);
+  return { g, crystal };
+}
+
+function addFroster(x, y, z) {
+  const key = frosterKey(x, y, z);
+  if (frosters.has(key) || frosters.size >= FROSTER_MAX) return false;
+  const { g, crystal } = makeFrosterModel();
+  g.position.set(x + 0.5, y, z + 0.5);
+  scene.add(g);
+  frosters.set(key, { x, y, z, group: g, crystal, on: false, breathT: 0 });
+  refreshWiresAround(x, y, z);
+  return true;
+}
+
+function removeFroster(key) {
+  const d = frosters.get(key);
+  if (!d) return;
+  scene.remove(d.group);   // геометрія/матеріали спільні — не dispose
+  frosters.delete(key);
+  refreshWiresAround(d.x, d.y, d.z);
+}
+
+function breakFroster(key) {
+  const d = frosters.get(key);
+  if (!d) return;
+  spawnParticles(d.x + 0.5, d.y + 0.5, d.z + 0.5, FROSTER_FROST_COLOR, 6,
+    { radius: 0.25, speed: 1.5, upBias: 0.5, life: 0.4, size: 0.08, gravity: 10 });
+  Sound.breakBlock(STONE);
+  removeFroster(key);
+}
+
+// Поставити морозник у клітинку перед прицілом (лише на тверду підлогу)
+function placeFroster(hit) {
+  const [x, y, z] = hit.prev;
+  if (!powerCellFree(x, y, z)) return false;
+  if (!addFroster(x, y, z)) return false;
+  Sound.place(STONE);
+  spawnParticles(x + 0.5, y + 0.5, z + 0.5, FROSTER_FROST_COLOR, 6,
+    { radius: 0.25, speed: 1.3, upBias: 0.4, life: 0.4, size: 0.08, gravity: 10 });
+  return true;
+}
+
+// Стан живлення морозника: живий сигнал у сусідніх клітинках (±1 по
+// всіх осях, і по діагоналі теж — як засвічується лампа)
+function frosterPowered(d) {
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        if (dx === 0 && dy === 0 && dz === 0) continue;
+        if (powerSourceLiveAt(frosterKey(d.x + dx, d.y + dy, d.z + dz))) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+// Живе тіло мороз шанує: клітинку з гравцем, нечистю чи звіром не кує
+function iceCellFreeOfBodies(x, y, z) {
+  if (!player.dead &&
+      Math.floor(player.pos.x) === x && Math.floor(player.pos.z) === z &&
+      (Math.floor(player.pos.y) === y || Math.floor(player.pos.y + 1.4) === y)) {
+    return false;
+  }
+  for (const m of mobs) {
+    if (Math.floor(m.pos.x) === x && Math.floor(m.pos.y) === y &&
+        Math.floor(m.pos.z) === z) return false;
+  }
+  for (const a of animals) {
+    if (Math.floor(a.pos.x) === x && Math.floor(a.pos.y) === y &&
+        Math.floor(a.pos.z) === z) return false;
+  }
+  return true;
+}
+
+// Один подих морозника: скувати найближче джерело води в колі на кригу.
+// Повертає true, якщо було що кувати — тоді подих чутно
+function freezeAround(d) {
+  let bx = 0, by = 0, bz = 0, best = Infinity;
+  for (let dy = -FROSTER_Y; dy <= FROSTER_Y; dy++) {
+    const yy = d.y + dy;
+    if (yy < 0) continue;
+    for (let dx = -FROSTER_R; dx <= FROSTER_R; dx++) {
+      for (let dz = -FROSTER_R; dz <= FROSTER_R; dz++) {
+        if (blockAt(d.x + dx, yy, d.z + dz) !== WATER) continue;
+        if (!iceCellFreeOfBodies(d.x + dx, yy, d.z + dz)) continue;
+        const dist = dx * dx + dy * dy + dz * dz;
+        if (dist < best) { best = dist; bx = d.x + dx; by = yy; bz = d.z + dz; }
+      }
+    }
+  }
+  if (best === Infinity) return false;
+  setBlock(bx, by, bz, ICE);
+  iceCells.add(iceKey(bx, by, bz));
+  spawnParticles(bx + 0.5, by + 0.9, bz + 0.5, FROSTER_SPARK_COLOR, 10,
+    { radius: 0.35, speed: 0.9, upBias: 1.2, life: 0.6, size: 0.08, gravity: -2 });
+  unlockAch('froster');
+  return true;
+}
+
+// Тик морозників: опора, живлення поруч, іній на варті й подих
+// щоподиху — викликається з updatePower після гасників (стан минулого
+// кадру)
+function updateFrosters(dt) {
+  if (frosters.size === 0) return;
+  for (const [key, d] of frosters) {
+    // Блок зайняв клітинку чи зникла опора — розібрати
+    if (isSolid(blockAt(d.x, d.y, d.z)) || !isSolid(blockAt(d.x, d.y - 1, d.z))) {
+      breakFroster(key);
+      continue;
+    }
+    const on = frosterPowered(d);
+    if (on !== d.on) {
+      d.on = on;
+      d.crystal.material = on ? FROSTER_CRYSTAL_ON_MAT : FROSTER_CRYSTAL_MAT;
+      if (on) {
+        Sound.freeze();
+        d.breathT = 0.3;   // перший подих майже одразу — брід не жде
+        spawnParticles(d.x + 0.5, d.y + 0.6, d.z + 0.5, FROSTER_FROST_COLOR, 6,
+          { radius: 0.2, speed: 0.9, upBias: 1.2, life: 0.5, size: 0.07, gravity: -2 });
+      }
+    }
+    if (!on) continue;
+    // Над чашею в'ється іній, поки кристал при силі
+    if (Math.random() < dt * 5) {
+      spawnParticles(d.x + 0.5, d.y + 0.6, d.z + 0.5, FROSTER_FROST_COLOR, 1,
+        { radius: 0.12, speed: 0.4, upBias: 1.0, life: 0.5, size: 0.06, gravity: -3 });
+    }
+    d.breathT -= dt;
+    if (d.breathT > 0) continue;
+    d.breathT = FROSTER_PERIOD;
+    if (freezeAround(d)) Sound.freeze();
+  }
+}
+
+// Реєстр криги: "x,y,z" скутих клітинок — щоб огляд на жар не міряв
+// цілий світ. Відбудовується зі слідів edits (крига живе лише там, де
+// її скував морозник чи поклав сейв), тож окреме поле сейва не потрібне
+const iceCells = new Set();
+if (savedGame) {
+  for (const [k, v] of edits) if (v === ICE) iceCells.add(k);
+}
+
+// Чи торкає кригу жар: лава чи багаття в сусідніх клітинках (±1 по всіх
+// осях, і по діагоналі теж)
+function iceHeatNear(x, y, z) {
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        if (dx === 0 && dy === 0 && dz === 0) continue;
+        if (isLavaId(blockAt(x + dx, y + dy, z + dz))) return true;
+        if (campfires.has(iceKey(x + dx, y + dy, z + dz))) return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Тик криги: що ICE_MELT_TICK секунд оглянути скуті клітинки — зайнята
+// не кригою випадає з реєстру, а торкнута жаром тане назад у джерело.
+// Викликається з головного циклу (не з updatePower): крига живе у
+// світі й тане, навіть коли мережі вже нема
+let iceMeltT = 0;
+function updateIce(dt) {
+  if (iceCells.size === 0) return;
+  iceMeltT -= dt;
+  if (iceMeltT > 0) return;
+  iceMeltT = ICE_MELT_TICK;
+  for (const k of iceCells) {
+    const [x, y, z] = k.split(',').map(Number);
+    if (blockAt(x, y, z) !== ICE) { iceCells.delete(k); continue; }
+    if (!iceHeatNear(x, y, z)) continue;
+    setBlock(x, y, z, WATER);
+    iceCells.delete(k);
+    Sound.lavaHiss();
+    spawnParticles(x + 0.5, y + 0.9, z + 0.5, FROSTER_FROST_COLOR, 8,
+      { radius: 0.3, speed: 0.8, upBias: 1.4, life: 0.6, size: 0.08, gravity: -3 });
+  }
+}
+
+// Відновити збережені морозники (сумісно зі старими сейвами); стан
+// «сяє» не зберігається — мережа перерахує його першим же кадром
+if (savedGame && Array.isArray(savedGame.frosters)) {
+  for (const e of savedGame.frosters) {
+    if (Array.isArray(e) && e.length >= 3) addFroster(e[0], e[1], e[2]);
   }
 }
 
@@ -31224,6 +31544,8 @@ const MECHANIC_KINDS = {
                  make: (x, y, z, a) => addFan(x, y, z, a[0] | 0, a[1] | 0) },
   douser:      { map: () => dousers,      args: () => [],
                  make: (x, y, z) => addDouser(x, y, z) },
+  froster:     { map: () => frosters,     args: () => [],
+                 make: (x, y, z) => addFroster(x, y, z) },
   // Салютниця лагодиться з тим самим зарядом, що й була
   mortar:      { map: () => mortars,      args: (e) => [e.charge | 0],
                  make: (x, y, z, a) => addMortar(x, y, z, a[0] | 0) },
@@ -36922,7 +37244,7 @@ function placeCampfire(hit) {
       rails.has(k) || beehives.has(k) || scarecrows.has(k) || anvils.has(k) || chests.has(k) || mills.has(k) ||
       lightningRods.has(k) ||
       mushrooms.has(k) || flowers.has(k) || plates.has(k) || notes.has(k) ||
-      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
+      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
   if (!isSolid(blockAt(x, y - 1, z))) return false;
   if (!addCampfire(x, y, z)) return false;
   Sound.torch(0.2);
@@ -37372,7 +37694,7 @@ function placeBeehive(hit) {
       signs.has(k) || rails.has(k) || scarecrows.has(k) || anvils.has(k) || chests.has(k) || mills.has(k) ||
       lightningRods.has(k) ||
       mushrooms.has(k) || flowers.has(k) || plates.has(k) || notes.has(k) ||
-      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
+      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
   if (!isSolid(blockAt(x, y - 1, z))) return false;
   if (!addBeehive(x, y, z)) return false;
   Sound.place(PLANK);
@@ -37569,7 +37891,7 @@ function placeScarecrow(hit) {
       saplings.has(k) || signs.has(k) || rails.has(k) || anvils.has(k) || chests.has(k) || mills.has(k) ||
       lightningRods.has(k) ||
       mushrooms.has(k) || flowers.has(k) || plates.has(k) || notes.has(k) ||
-      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
+      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
   if (!isSolid(blockAt(x, y - 1, z))) return false;
   if (!addScarecrow(x, y, z)) return false;
   Sound.place(PLANK);
@@ -37708,7 +38030,7 @@ function placeLightningRod(hit) {
       doorAtCell(x, y, z) || fences.has(k) || gates.has(k) || crops.has(k) ||
       beds.has(k) || saplings.has(k) || signs.has(k) || rails.has(k) ||
       anvils.has(k) || chests.has(k) || mills.has(k) || mushrooms.has(k) || flowers.has(k) ||
-      plates.has(k) || notes.has(k) || levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
+      plates.has(k) || notes.has(k) || levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
   if (!isSolid(blockAt(x, y - 1, z))) return false;
   if (!Object.entries(LROD_COST).every(([ore, n]) => (player[ore] || 0) >= n)) {
     flashItemName('Потрібно ⛓ 2 × залізо + 🟡 1 × золото з торби');
@@ -37959,7 +38281,7 @@ function placeAnvil(hit) {
       beds.has(k) || saplings.has(k) || signs.has(k) || rails.has(k) ||
       lightningRods.has(k) ||
       mushrooms.has(k) || flowers.has(k) || plates.has(k) || notes.has(k) ||
-      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
+      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
   if (!isSolid(blockAt(x, y - 1, z))) return false;
   if (!addAnvil(x, y, z)) return false;
   Sound.place(STONE);
@@ -38480,7 +38802,7 @@ function placeChest(hit) {
       crops.has(k) || beds.has(k) || saplings.has(k) || signs.has(k) ||
       rails.has(k) || lightningRods.has(k) || cauldrons.has(k) ||
       mushrooms.has(k) || flowers.has(k) || plates.has(k) || notes.has(k) ||
-      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
+      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
   if (!isSolid(blockAt(x, y - 1, z))) return false;
   if (!addChest(x, y, z)) return false;
   Sound.place(PLANK);
@@ -38758,7 +39080,7 @@ function placeMill(hit) {
       fences.has(k) || gates.has(k) || crops.has(k) || beds.has(k) ||
       saplings.has(k) || signs.has(k) || rails.has(k) ||
       lightningRods.has(k) || mushrooms.has(k) || flowers.has(k) ||
-      plates.has(k) || notes.has(k) || levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
+      plates.has(k) || notes.has(k) || levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
   if (!isSolid(blockAt(x, y - 1, z))) return false;
   if (!addMill(x, y, z)) return false;
   Sound.place(PLANK);
@@ -38973,7 +39295,7 @@ function placeCauldron(hit) {
       fences.has(k) || gates.has(k) || crops.has(k) || beds.has(k) ||
       saplings.has(k) || signs.has(k) || rails.has(k) ||
       lightningRods.has(k) || mushrooms.has(k) || flowers.has(k) ||
-      plates.has(k) || notes.has(k) || levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
+      plates.has(k) || notes.has(k) || levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k)) return false;
   if (!isSolid(blockAt(x, y - 1, z))) return false;
   if (!addCauldron(x, y, z)) return false;
   Sound.place(STONE);
@@ -39214,7 +39536,7 @@ function mushCellFree(x, y, z) {
       saplings.has(k) || signs.has(k) || rails.has(k) || campfires.has(k) ||
       beehives.has(k) || scarecrows.has(k) || anvils.has(k) || chests.has(k) || mills.has(k) || beds.has(k) ||
       lightningRods.has(k) || plates.has(k) || notes.has(k) ||
-      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) ||
+      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) ||
       fences.has(k) || gates.has(k) || doorAtCell(x, y, z)) return false;
   if (blockAt(x, y, z) !== AIR) return false;
   return mushSupportable(blockAt(x, y - 1, z));
@@ -40174,7 +40496,7 @@ const flowerSupportable = (id, planted) => id === GRASS || (planted && id === DI
 function flowerCellFree(x, y, z, planted = false) {
   const k = flowerKey(x, y, z);
   if (flowers.has(k) || mushrooms.has(k) || plates.has(k) || notes.has(k) ||
-      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) ||
+      levers.has(k) || wires.has(k) || lamps.has(k) || sensors.has(k) || inverters.has(k) || buttons.has(k) || latches.has(k) || turrets.has(k) || bells.has(k) || heralds.has(k) || pistons.has(k) || fans.has(k) || dousers.has(k) || frosters.has(k) || mortars.has(k) || musicboxes.has(k) || portals.has(k) || bridges.has(k) || bridgePanels.has(k) || raincallers.has(k) || sluices.has(k) || harvesters.has(k) || feeders.has(k) || porters.has(k) || collectors.has(k) || shearers.has(k) || grinders.has(k) || bakers.has(k) || extractors.has(k) || incubators.has(k) || fishers.has(k) || smokers.has(k) || foragers.has(k) || dryers.has(k) || dredges.has(k) || steamers.has(k) || gardeners.has(k) || roasters.has(k) || florists.has(k) || dyehouses.has(k) || weavers.has(k) || fertilizers.has(k) || healers.has(k) || canteens.has(k) || keepers.has(k) || menders.has(k) || barters.has(k) || milkmaids.has(k) || miners.has(k) || kennels.has(k) || butchers.has(k) || brewers.has(k) || cupbearers.has(k) || waterbearers.has(k) || swineherds.has(k) || outfitters.has(k) || lumberjacks.has(k) || foresters.has(k) || colliers.has(k) || confectioners.has(k) || chapels.has(k) || smiths.has(k) || sculptors.has(k) || masons.has(k) || mechanics.has(k) || carpenters.has(k) || lamplighters.has(k) || tamers.has(k) || herders.has(k) || stablers.has(k) || cheesemakers.has(k) || carvers.has(k) || scribes.has(k) || sorters.has(k) || pigeonposts.has(k) || loaders.has(k) || observers.has(k) || weighers.has(k) || clocks.has(k) || echoers.has(k) || photographers.has(k) || keylocks.has(k) || beacons.has(k) || listeners.has(k) || targets.has(k) || tripwires.has(k) ||
       torches.has(k) || crops.has(k) ||
       ladders.has(k) || saplings.has(k) || signs.has(k) || rails.has(k) ||
       campfires.has(k) || beehives.has(k) || scarecrows.has(k) ||
@@ -42027,6 +42349,13 @@ function placeBlock() {
   // збиває вогонь із живих, студить лаву в камінь, заливає багаття
   if (id === DOUSER) {
     placeDouser(hit);
+    return;
+  }
+
+  // Морозник — вихід мережі, що кує лід: поки є сигнал, щоподиху студить
+  // найближче джерело води в колі на кригу — по льоду можна ходити
+  if (id === FROSTER) {
+    placeFroster(hit);
     return;
   }
 
@@ -45285,6 +45614,28 @@ function drawBlockIcon(canvas, id) {
     ctx.fillRect(7, 1, 1, 1);
     return;
   }
+  if (id === FROSTER) {
+    // Процедурна іконка морозника: кам'яна основа, срібна чаша з
+    // інеєм на обідку й сяйний крижаний кристал з іскрами морозу
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.fillStyle = '#565d66';                 // тінь під основою
+    ctx.fillRect(2, 14, 12, 1);
+    ctx.fillStyle = '#6f7680';                 // кам'яна основа
+    ctx.fillRect(2, 12, 12, 2);
+    ctx.fillStyle = '#aab6c2';                 // срібна чаша
+    ctx.fillRect(4, 8, 8, 4);
+    ctx.fillStyle = '#dfe8ee';                 // іній на обідку
+    ctx.fillRect(3, 7, 10, 1);
+    ctx.fillStyle = '#8fb8d8';                 // крижаний кристал
+    ctx.fillRect(7, 3, 2, 4);
+    ctx.fillRect(6, 4, 4, 2);
+    ctx.fillStyle = '#eaf6ff';                 // іскри морозу
+    ctx.fillRect(4, 2, 1, 1);
+    ctx.fillRect(11, 3, 1, 1);
+    ctx.fillRect(10, 1, 1, 1);
+    return;
+  }
   if (id === MORTAR) {
     // Процедурна іконка салютниці: кам'яна основа, бронзове жерло
     // і квітка салюту з барвних іскор у небі
@@ -48519,6 +48870,8 @@ const ACHIEVEMENTS = [
   { id: 'livetorch',   icon: '🚨', title: 'Живий смолоскип',     desc: 'Вогнечут почув, як горить сам гравець' },
   { id: 'douser',      icon: '🧯', title: 'Погашено',            desc: 'Гасник хлюпнув у жар — над двором знялася пара' },
   { id: 'firesaved',   icon: '💦', title: 'Вихоплений з вогню',  desc: 'Гасник збив вогонь із самого гравця — мережа вперше рятує життя' },
+  { id: 'froster',     icon: '🧊', title: 'Скуто кригою',        desc: 'Морозник дихнув у воду — джерело стало кригою' },
+  { id: 'iceslide',    icon: '⛸️', title: 'Ковзанка',            desc: 'Проїхався з розгону по кризі дюжину блоків' },
   { id: 'invert',      icon: '🔀', title: 'Сигнал навпаки',     desc: 'Інвертор перекрив сигнал: на вході є — на виході нема' },
   { id: 'blinker',     icon: '🔁', title: 'Мигалка',            desc: 'Зациклений інвертор сам заблимав сигналом' },
   { id: 'relay',       icon: '⏳', title: 'Ретранслятор',       desc: 'Повторювач прийняв сигнал і доніс його далі крізь витримку' },
@@ -51072,6 +51425,15 @@ window.MCDebug = {
   placeDouserAt: (x, y, z) => addDouser(x | 0, y | 0, z | 0),
   douserInfo: () => [...dousers.values()].map((d) =>
     ({ x: d.x, y: d.y, z: d.z, on: d.on, splashIn: +d.splashT.toFixed(2) })),
+  // Морозник і крига (для тестів)
+  giveFroster: () => { assignBlockToSlot(FROSTER); return BLOCK_NAMES[FROSTER]; },
+  placeFrosterAt: (x, y, z) => addFroster(x | 0, y | 0, z | 0),
+  frosterInfo: () => [...frosters.values()].map((d) =>
+    ({ x: d.x, y: d.y, z: d.z, on: d.on, breathIn: +d.breathT.toFixed(2) })),
+  // Налити джерело води руками (для тестів морозника)
+  seedWaterAt: (x, y, z) => { setBlock(x, y, z, WATER); return BLOCK_NAMES[WATER]; },
+  // Скуті клітинки (для тестів криги)
+  iceInfo: () => [...iceCells],
   // Розпалити жар руками (для тестів): джерело лави в клітинці; гасять
   // його seedOreAt(x,y,z,'stone') — замурувати камінь на місце лави
   seedLavaAt: (x, y, z) => { setBlock(x, y, z, LAVA); return BLOCK_NAMES[LAVA]; },
@@ -53590,6 +53952,7 @@ function animate() {
     updateNotes(dt);
     updateSensors(dt);
     updatePower(dt);
+    updateIce(dt);     // крига тане від жару, навіть коли мережі вже нема
     updateLamps(dt);
     updateBeacons(dt);
     updateChests(dt);
