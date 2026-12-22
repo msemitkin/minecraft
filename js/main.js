@@ -1482,6 +1482,15 @@ const FROSTER = 171;
 // вертається джерелом води, не в торбу («постав-вибий» не друкує
 // кригу); жар упритул (лава, багаття) топить її назад у воду.
 const ICE = 172;
+// Водочут: другий сторожовий вхід мережі — кристал-краплина на кам'яній
+// основі, що ЧУЄ ВОДУ поруч. Мережа вже вміє лити воду (шлюз), хлюпати
+// нею (гасник) і кувати з неї лід (морозник) — а ЧУТИ воду не вміла:
+// повінь підтоплювала підвал мовчки, канал пересихав без вісті, і лише
+// око гравця знало, де хлюпає. Поки в колі WATER_SENSE_R блоків стоїть
+// джерело чи біжить потік — кристал синіє й живить мережу, як важіль.
+// Нове дієслово — чути воду. Водочут замикає пару з морозником: чаша
+// кує лід, а кристал у режимі «суша» скаже, коли ставок скуто весь.
+const WATERSENSE = 173;
 const MASK_SEE_R = 6;          // радіус, з якого нечисть бачить гравця в масці (звично 26)
 const JACK_GUARD_R = 8;         // радіус відлякування нечисті ліхтарем (смолоскип — 7)
 const JACK_BLOOD_GUARD_R = 3.5; // кривавої ночі ліхтар тримає нечисть лише впритул
@@ -1708,6 +1717,7 @@ const BLOCK_NAMES = {
   [BEACON]: 'Маяк',
   [DIVINER]: 'Лозоход',
   [FIRESENSE]: 'Вогнечут',
+  [WATERSENSE]: 'Водочут',
   [DOUSER]: 'Гасник',
   [FROSTER]: 'Морозник',
   [ICE]: 'Крига',
@@ -1800,7 +1810,7 @@ const ALL_BLOCKS = [
   BUCKET, BOAT, LADDER, DOOR, FENCE, GATE, EGG, SIGN, RAIL, MINECART, CAMPFIRE,
   SNOWBALL, STARBLOCK, TREASURE, BEEHIVE, BONEMEAL, SCARECROW, ANVIL, LEASH,
   GRAPPLE, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
-  LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, FIRESENSE, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
+  LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, FIRESENSE, WATERSENSE, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
   STICKY_PISTON, FAN, DOUSER, FROSTER, MORTAR, SLUICE, MUSIC_BOX, PORTAL, BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
   SWITCH_RAIL,
   FLOWER_POPPY, FLOWER_DANDELION, FLOWER_CORNFLOWER,
@@ -15203,7 +15213,7 @@ if (savedGame && Array.isArray(savedGame.beacons)) {
 // Комірник (kind 4) — теж: бірюзовий кристал-скарбничка чує ДОБРО в
 // скринях упритул (сусідні клітинки, і по діагоналі теж) — сигнал, поки
 // на полицях є хоч один предмет (режим «достаток»/«нестача»).
-const SENSOR_MAX = 32;                 // межа (спільна з дощоміром, чуйником, вухом, комірником, барометром, лозоходом і вогнечутом), щоб збереження не розросталося
+const SENSOR_MAX = 32;                 // межа (спільна з дощоміром, чуйником, вухом, комірником, барометром, лозоходом, вогнечутом і водочутом), щоб збереження не розросталося
 const SENSOR_DAY_T = 0.15;             // поріг сонця: вище — «день» (як павуки)
 const sensorKey = leverKey;
 
@@ -15284,6 +15294,15 @@ const FIRE_HEAT_ON_MAT = new THREE.MeshLambertMaterial({
 const FIRE_CALM_MAT = new THREE.MeshLambertMaterial({ color: 0x79736c });
 const FIRE_CALM_ON_MAT = new THREE.MeshLambertMaterial({
   color: 0xe8e0d8, emissive: 0x9a8a72, emissiveIntensity: 0.9 });
+// Водочут (kind 8) — той самий прилад, але кристал-краплина чує воду:
+// режим «волога» — морська лазур, режим «суша» — піщана вохра;
+// активний стан — засвічений варіант того самого кольору
+const WET_SENSE_MAT = new THREE.MeshLambertMaterial({ color: 0x2e5f8a });
+const WET_SENSE_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0x7ac4ff, emissive: 0x1a66cc, emissiveIntensity: 0.9 });
+const DRY_SENSE_MAT = new THREE.MeshLambertMaterial({ color: 0x8a7a52 });
+const DRY_SENSE_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0xf0e2b8, emissive: 0xb09a58, emissiveIntensity: 0.9 });
 
 function makeSensorModel() {
   const g = new THREE.Group();
@@ -15397,6 +15416,43 @@ function fireNearby(s) {
   return false;
 }
 
+// У якому колі водочут чує воду (по горизонталі; по вертикалі — вужче,
+// щоб калюжа поверхом вище не смикала кристал крізь стелю) — те саме
+// коло, яким вогнечут чує жар: брати міряють світ однаково
+const WATER_SENSE_R = 3;
+const WATER_SENSE_Y = 2;
+
+// Чи є вода поруч із водочутом: джерело чи потік у кубі ±R×±Y×±R.
+// Кристал пам'ятає, ЩО саме чув (s.waterSrc — джерело цінніше за
+// потік), і чи чув ВЗАГАЛІ (s.everWet — для «Осушено»), а скан щотика
+// бачить свіжі воксели: скута морозником чи вичерпана вода чесно
+// гасить кристал
+function waterNearby(s) {
+  let flow = false;
+  for (let dy = -WATER_SENSE_Y; dy <= WATER_SENSE_Y; dy++) {
+    const yy = s.y + dy;
+    if (yy < 0) continue;
+    for (let dx = -WATER_SENSE_R; dx <= WATER_SENSE_R; dx++) {
+      for (let dz = -WATER_SENSE_R; dz <= WATER_SENSE_R; dz++) {
+        const id = blockAt(s.x + dx, yy, s.z + dz);
+        if (id === WATER) {
+          s.waterSrc = 'джерело';
+          s.everWet = true;
+          return true;
+        }
+        if (isWaterId(id)) flow = true;
+      }
+    }
+  }
+  if (flow) {
+    s.waterSrc = 'потік';
+    s.everWet = true;
+    return true;
+  }
+  s.waterSrc = null;
+  return false;
+}
+
 // Радіус, у якому чуйник чує живе (по горизонталі; по вертикалі — вужче,
 // щоб істота поверхом вище не смикала кристал крізь стелю)
 const LIFE_SENSE_R = 3.5;
@@ -15470,6 +15526,8 @@ function stockNearby(s) {
 // вогнечут (kind 7) — жар поруч (mode 0 — жар, 1 — спокій)
 const sensorActive = (s) => s.kind === 7
   ? (s.mode === 1 ? !fireNearby(s) : fireNearby(s))
+  : s.kind === 8
+  ? (s.mode === 1 ? !waterNearby(s) : waterNearby(s))
   : s.kind === 5
   ? (s.mode === 1 ? !pressureFalling() : pressureFalling())
   : s.kind === 6
@@ -15490,6 +15548,12 @@ function applySensorLook(s) {
     s.eye.material = s.mode === 1
       ? (s.active ? FIRE_CALM_ON_MAT : FIRE_CALM_MAT)
       : (s.active ? FIRE_HEAT_ON_MAT : FIRE_HEAT_MAT);
+    return;
+  }
+  if (s.kind === 8) {
+    s.eye.material = s.mode === 1
+      ? (s.active ? DRY_SENSE_ON_MAT : DRY_SENSE_MAT)
+      : (s.active ? WET_SENSE_ON_MAT : WET_SENSE_MAT);
     return;
   }
   if (s.kind === 5) {
@@ -15542,9 +15606,9 @@ function addSensor(x, y, z, mode = 0, kind = 0) {
   g.position.set(x + 0.5, y, z + 0.5);
   scene.add(g);
   const s = { x, y, z, group: g, eye, mode: mode === 1 ? 1 : 0,
-              kind: kind >= 1 && kind <= 7 ? kind : 0, active: null,
+              kind: kind >= 1 && kind <= 8 ? kind : 0, active: null,
               heardT: 0, heardD: 0, heardKind: null, oreId: null, oreD: 0,
-              fireSrc: null };
+              fireSrc: null, waterSrc: null, everWet: false };
   applySensorLook(s);
   sensors.set(key, s);
   refreshWiresAround(x, y, z);
@@ -15576,14 +15640,15 @@ function breakSensor(key) {
 // kind 5 — барометр: кристал-стрілка чує тиск, що падає перед негодою;
 // kind 6 — лозоход: рогата лоза чує руду крізь камінь під собою;
 // kind 7 — вогнечут: кристал-жаринка чує жар поруч — лаву, багаття й
-// живе полум'я
+// живе полум'я;
+// kind 8 — водочут: кристал-краплина чує воду поруч — джерело чи потік
 function placeSensor(hit, kind = 0) {
   const [x, y, z] = hit.prev;
   if (!powerCellFree(x, y, z)) return false;
   if (!addSensor(x, y, z, 0, kind)) return false;
   Sound.place(GLASS);
   spawnParticles(x + 0.5, y + 0.25, z + 0.5,
-    new THREE.Color(kind === 7 ? 0x8a452e : kind === 6 ? 0x8a6a3e : kind === 5 ? 0x46508a : kind === 4 ? 0x3e8a8a : kind === 3 ? 0x6a4e8a : kind === 2 ? 0x8a3e5e : kind === 1 ? 0x3e6d8a : 0xb08a3e), 6,
+    new THREE.Color(kind === 8 ? 0x2e5f8a : kind === 7 ? 0x8a452e : kind === 6 ? 0x8a6a3e : kind === 5 ? 0x46508a : kind === 4 ? 0x3e8a8a : kind === 3 ? 0x6a4e8a : kind === 2 ? 0x8a3e5e : kind === 1 ? 0x3e6d8a : 0xb08a3e), 6,
     { radius: 0.25, speed: 1.3, upBias: 0.4, life: 0.4, size: 0.08, gravity: 10 });
   return true;
 }
@@ -15595,7 +15660,9 @@ function toggleSensorMode(s) {
   s.active = null;
   applySensorLook(s);
   Sound.lever(s.mode === 1);
-  const sparkColor = s.kind === 7
+  const sparkColor = s.kind === 8
+    ? (s.mode === 1 ? 0xf0e2b8 : 0x7ac4ff)
+    : s.kind === 7
     ? (s.mode === 1 ? 0xe8e0d8 : 0xffb36a)
     : s.kind === 6
     ? (s.mode === 1 ? 0xe0dcc8 : 0xffdf8a)
@@ -15612,7 +15679,11 @@ function toggleSensorMode(s) {
     : (s.mode === 1 ? 0xa8c4ff : 0xffe08a);
   spawnParticles(s.x + 0.5, s.y + 0.3, s.z + 0.5, new THREE.Color(sparkColor), 4,
     { radius: 0.15, speed: 0.9, upBias: 0.8, life: 0.4, size: 0.07, gravity: 2 });
-  flashItemName(s.kind === 7
+  flashItemName(s.kind === 8
+    ? (s.mode === 1
+      ? '🏜️ Водочут: режим «суша» — сигнал, поки поруч не хлюпає вода'
+      : '💧 Водочут: режим «волога» — сигнал, поки кристал чує воду поруч')
+    : s.kind === 7
     ? (s.mode === 1
       ? '🧯 Вогнечут: режим «спокій» — сигнал, поки поруч не палає ніщо'
       : '🔥 Вогнечут: режим «жар» — сигнал, поки кристал чує вогонь поруч')
@@ -15691,6 +15762,12 @@ function updateSensors(dt) {
     if (s.kind === 7 && s.mode === 0 && now && burningPlayerNear(s)) {
       unlockAch('livetorch');
     }
+    // Водочут у режимі «суша» діждався, як вода зникла (чув її раніше —
+    // s.everWet): ставок скуто кригою, канал вичерпано чи замуровано —
+    // «Осушено». Стан, не фронт: сигнал міг стояти вже кілька тиків
+    if (s.kind === 8 && s.mode === 1 && now && s.everWet) {
+      unlockAch('drained');
+    }
     if (s.active === null) {           // перший замір — тихо
       s.active = now;
       applySensorLook(s);
@@ -15701,7 +15778,9 @@ function updateSensors(dt) {
     applySensorLook(s);
     Sound.sensor(now);
     if (now) {
-      const sparkColor = s.kind === 7
+      const sparkColor = s.kind === 8
+        ? (s.mode === 1 ? 0xf0e2b8 : 0x7ac4ff)
+        : s.kind === 7
         ? (s.mode === 1 ? 0xe8e0d8 : 0xffb36a)
         : s.kind === 6
         ? (s.mode === 1 ? 0xe0dcc8 : 0xffdf8a)
@@ -15726,6 +15805,7 @@ function updateSensors(dt) {
       if (sensorFeedsNetwork(s)) {
         if (s.kind === 6) unlockAch('diviner');
         else if (s.kind === 7) unlockAch('firesense');
+        else if (s.kind === 8) unlockAch('watersense');
         else unlockAch(s.kind === 5 ? 'barometer' : s.kind === 4 ? 'stocksense' : s.kind === 3 ? 'earwire' : s.kind === 2 ? 'lifesense' : s.kind === 1 ? 'raingauge' : 'sensor');
       }
       // Комірник у режимі «нестача» здійняв сигнал над СПРАВЖНЬОЮ порожньою
@@ -42266,6 +42346,13 @@ function placeBlock() {
     return;
   }
 
+  // Водочут — дев'ятий автоматичний вхід і другий сторожовий: живить
+  // мережу, поки чує воду поруч — джерело чи потік
+  if (id === WATERSENSE) {
+    placeSensor(hit, 8);
+    return;
+  }
+
   // Інвертор — логічний елемент мережі: віддає протилежне до входу позаду
   if (id === INVERTER) {
     placeInverter(hit);
@@ -45245,6 +45332,27 @@ function drawBlockIcon(canvas, id) {
     ctx.fillStyle = '#ffd54a';                 // гаряче осердя
     ctx.fillRect(7, 5, 1, 2);
     ctx.fillRect(8, 6, 1, 1);
+    return;
+  }
+  if (id === WATERSENSE) {
+    // Процедурна іконка водочута: кам'яна основа, темна оправа,
+    // кристал-краплина й жива крапля з відблиском над ним
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.fillStyle = '#565d66';                 // тінь під основою
+    ctx.fillRect(2, 14, 12, 1);
+    ctx.fillStyle = '#6f7680';                 // кам'яна основа
+    ctx.fillRect(2, 12, 12, 2);
+    ctx.fillStyle = '#4a4f57';                 // темна оправа
+    ctx.fillRect(5, 10, 6, 2);
+    ctx.fillStyle = '#2e5f8a';                 // кристал-краплина
+    ctx.fillRect(6, 7, 4, 3);
+    ctx.fillStyle = '#4aa3e8';                 // жива крапля над ним
+    ctx.fillRect(7, 3, 2, 1);
+    ctx.fillRect(6, 4, 4, 2);
+    ctx.fillRect(7, 6, 2, 1);
+    ctx.fillStyle = '#bfe6ff';                 // відблиск
+    ctx.fillRect(7, 4, 1, 1);
     return;
   }
   if (id === INVERTER) {
@@ -48868,6 +48976,8 @@ const ACHIEVEMENTS = [
   { id: 'deepgleam',   icon: '💎', title: 'Глибинний блиск',     desc: 'Лозоход почув алмазну жилу крізь камінь' },
   { id: 'firesense',   icon: '🔥', title: 'Чую жар',             desc: 'Вогнечут сам подав сигнал у мережу — поруч палає вогонь' },
   { id: 'livetorch',   icon: '🚨', title: 'Живий смолоскип',     desc: 'Вогнечут почув, як горить сам гравець' },
+  { id: 'watersense',  icon: '💧', title: 'Чую воду',            desc: 'Водочут сам подав сигнал у мережу — поруч хлюпає вода' },
+  { id: 'drained',     icon: '🏜️', title: 'Осушено',             desc: 'Водочут у режимі «суша» діждався: вода, яку він чув, зникла' },
   { id: 'douser',      icon: '🧯', title: 'Погашено',            desc: 'Гасник хлюпнув у жар — над двором знялася пара' },
   { id: 'firesaved',   icon: '💦', title: 'Вихоплений з вогню',  desc: 'Гасник збив вогонь із самого гравця — мережа вперше рятує життя' },
   { id: 'froster',     icon: '🧊', title: 'Скуто кригою',        desc: 'Морозник дихнув у воду — джерело стало кригою' },
@@ -51332,6 +51442,7 @@ window.MCDebug = {
       ({ x: s.x, y: s.y, z: s.z,
          kind: s.kind === 5 ? 'барометр' : s.kind === 4 ? 'комірник' : s.kind === 3 ? 'вухо'
              : s.kind === 2 ? 'чуйник' : s.kind === 1 ? 'дощомір'
+             : s.kind === 8 ? 'водочут'
              : s.kind === 6 ? 'лозоход' : s.kind === 7 ? 'вогнечут' : 'світло',
          mode: s.kind === 5 ? (s.mode === 1 ? 'затишшя' : 'негода йде')
              : s.kind === 4 ? (s.mode === 1 ? 'нестача' : 'достаток')
@@ -51340,6 +51451,7 @@ window.MCDebug = {
              : s.kind === 1 ? (s.mode === 1 ? 'ясно' : 'дощ')
              : s.kind === 6 ? (s.mode === 1 ? 'глухо' : 'жила')
              : s.kind === 7 ? (s.mode === 1 ? 'спокій' : 'жар')
+             : s.kind === 8 ? (s.mode === 1 ? 'суша' : 'волога')
                             : (s.mode === 1 ? 'ніч' : 'день'),
          active: !!s.active }));
   },
@@ -51442,6 +51554,17 @@ window.MCDebug = {
     player.fireTicks = Math.max(player.fireTicks, +sec || 3);
     return +player.fireTicks.toFixed(2);
   },
+  // Водочут (для тестів); воду пускає seedWaterAt, а сушить
+  // seedOreAt(x,y,z,'stone') — замурувати камінь на місце джерела
+  giveWatersense: () => { assignBlockToSlot(WATERSENSE); return BLOCK_NAMES[WATERSENSE]; },
+  placeWatersenseAt: (x, y, z, mode = 0) => {
+    if (!placeSensor({ prev: [x, y, z] }, 8)) return false;
+    if (mode === 1) toggleSensorMode(sensors.get(sensorKey(x, y, z)));
+    return true;
+  },
+  watersenseInfo: () => [...sensors.values()].filter((s) => s.kind === 8).map((s) =>
+    ({ x: s.x, y: s.y, z: s.z, mode: s.mode, active: s.active, src: s.waterSrc,
+       everWet: !!s.everWet })),
   // Поставити прогноз руками: ясно зараз, негода (чи ні) за inSec секунд
   setForecast: (storm = true, inSec = 10) => {
     weatherState = 'clear';
