@@ -1491,6 +1491,17 @@ const ICE = 172;
 // Нове дієслово — чути воду. Водочут замикає пару з морозником: чаша
 // кує лід, а кристал у режимі «суша» скаже, коли ставок скуто весь.
 const WATERSENSE = 173;
+// Болечут: третій сторожовий вхід мережі — кристал-сердечко на кам'яній
+// основі, що ЧУЄ БІЛЬ господаря поруч. П'ять машин дбають про самого
+// гравця (знахарка гоїть, трапезниця годує, латальниця латає, комірниця
+// розвантажує, спорядниця споряджає) — а КОЛИ дбати, мережа не знала:
+// лазарет вмикався важелем, і поранений сам собі вмикав лікування.
+// Поки в колі PAIN_SENSE_R блоків стоїть господар із раною (здоров'я
+// нижче повного) чи голодом, що вже спиняє природне загоєння (той самий
+// поріг, що в регенерації), — кристал багряніє й живить мережу, як
+// важіль. Нове дієслово — чути біль. Болечут замикає коло турботи:
+// датчик чує рану, знахарка гоїть, трапезниця годує — двір лікує сам.
+const PAINSENSE = 174;
 const MASK_SEE_R = 6;          // радіус, з якого нечисть бачить гравця в масці (звично 26)
 const JACK_GUARD_R = 8;         // радіус відлякування нечисті ліхтарем (смолоскип — 7)
 const JACK_BLOOD_GUARD_R = 3.5; // кривавої ночі ліхтар тримає нечисть лише впритул
@@ -1718,6 +1729,7 @@ const BLOCK_NAMES = {
   [DIVINER]: 'Лозоход',
   [FIRESENSE]: 'Вогнечут',
   [WATERSENSE]: 'Водочут',
+  [PAINSENSE]: 'Болечут',
   [DOUSER]: 'Гасник',
   [FROSTER]: 'Морозник',
   [ICE]: 'Крига',
@@ -1810,7 +1822,7 @@ const ALL_BLOCKS = [
   BUCKET, BOAT, LADDER, DOOR, FENCE, GATE, EGG, SIGN, RAIL, MINECART, CAMPFIRE,
   SNOWBALL, STARBLOCK, TREASURE, BEEHIVE, BONEMEAL, SCARECROW, ANVIL, LEASH,
   GRAPPLE, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
-  LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, FIRESENSE, WATERSENSE, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
+  LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, FIRESENSE, WATERSENSE, PAINSENSE, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
   STICKY_PISTON, FAN, DOUSER, FROSTER, MORTAR, SLUICE, MUSIC_BOX, PORTAL, BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
   SWITCH_RAIL,
   FLOWER_POPPY, FLOWER_DANDELION, FLOWER_CORNFLOWER,
@@ -15213,7 +15225,7 @@ if (savedGame && Array.isArray(savedGame.beacons)) {
 // Комірник (kind 4) — теж: бірюзовий кристал-скарбничка чує ДОБРО в
 // скринях упритул (сусідні клітинки, і по діагоналі теж) — сигнал, поки
 // на полицях є хоч один предмет (режим «достаток»/«нестача»).
-const SENSOR_MAX = 32;                 // межа (спільна з дощоміром, чуйником, вухом, комірником, барометром, лозоходом, вогнечутом і водочутом), щоб збереження не розросталося
+const SENSOR_MAX = 32;                 // межа (спільна з дощоміром, чуйником, вухом, комірником, барометром, лозоходом, вогнечутом, водочутом і болечутом), щоб збереження не розросталося
 const SENSOR_DAY_T = 0.15;             // поріг сонця: вище — «день» (як павуки)
 const sensorKey = leverKey;
 
@@ -15303,6 +15315,15 @@ const WET_SENSE_ON_MAT = new THREE.MeshLambertMaterial({
 const DRY_SENSE_MAT = new THREE.MeshLambertMaterial({ color: 0x8a7a52 });
 const DRY_SENSE_ON_MAT = new THREE.MeshLambertMaterial({
   color: 0xf0e2b8, emissive: 0xb09a58, emissiveIntensity: 0.9 });
+// Болечут (kind 9) — той самий прилад, але кристал-сердечко чує біль
+// господаря: режим «біль» — ранковий багрянець, режим «гарт» — трав'яна
+// зелень; активний стан — засвічений варіант того самого кольору
+const ACHE_SENSE_MAT = new THREE.MeshLambertMaterial({ color: 0x8a2e3e });
+const ACHE_SENSE_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0xff8aa0, emissive: 0xcc1a3e, emissiveIntensity: 0.9 });
+const HALE_SENSE_MAT = new THREE.MeshLambertMaterial({ color: 0x6a8a3e });
+const HALE_SENSE_ON_MAT = new THREE.MeshLambertMaterial({
+  color: 0xd8f0a0, emissive: 0x8acc2e, emissiveIntensity: 0.9 });
 
 function makeSensorModel() {
   const g = new THREE.Group();
@@ -15453,6 +15474,44 @@ function waterNearby(s) {
   return false;
 }
 
+// У якому колі болечут чує біль господаря — те саме коло, яким чуйник
+// чує живе: брати міряють двір однаково
+const PAIN_SENSE_R = 3.5;
+// Поріг голоду, з якого тіло вже не гоїться само (той самий, що в
+// природній регенерації): нижче — голод уже «болить»
+const PAIN_HUNGER_T = 16;
+
+// Чи стоїть живий господар у колі чуття болечута
+const playerInPainReach = (s) =>
+  !player.dead &&
+  Math.hypot(player.pos.x - (s.x + 0.5), player.pos.z - (s.z + 0.5)) <= PAIN_SENSE_R &&
+  player.pos.y > s.y - 1.5 && player.pos.y < s.y + 2.5;
+
+// Чи дошкуляє господареві в колі чуття: рана (здоров'я нижче повного)
+// або голод, що вже спиняє природне загоєння. Кристал пам'ятає, ЩО саме
+// чув (s.acheSrc — рана важливіша за голод), і чи чув ВЗАГАЛІ
+// (s.everAche — для «Загоєно»), а замір щотика бачить свіжі життєві
+// міри: загоєна знахаркою рана й нагодований трапезницею голод чесно
+// гасять кристал
+function acheNearby(s) {
+  if (!playerInPainReach(s)) {
+    s.acheSrc = null;
+    return false;
+  }
+  if (player.health < MAX_HEALTH) {
+    s.acheSrc = 'рана';
+    s.everAche = true;
+    return true;
+  }
+  if (player.hunger < PAIN_HUNGER_T) {
+    s.acheSrc = 'голод';
+    s.everAche = true;
+    return true;
+  }
+  s.acheSrc = null;
+  return false;
+}
+
 // Радіус, у якому чуйник чує живе (по горизонталі; по вертикалі — вужче,
 // щоб істота поверхом вище не смикала кристал крізь стелю)
 const LIFE_SENSE_R = 3.5;
@@ -15523,8 +15582,12 @@ function stockNearby(s) {
 // комірник (kind 4) — добро в скрині поруч (mode 0 — достаток, 1 — нестача);
 // барометр (kind 5) — тиск перед фронтом (mode 0 — негода йде, 1 — затишшя);
 // лозоход (kind 6) — руда в товщі під ним (mode 0 — жила, 1 — глухо);
-// вогнечут (kind 7) — жар поруч (mode 0 — жар, 1 — спокій)
-const sensorActive = (s) => s.kind === 7
+// вогнечут (kind 7) — жар поруч (mode 0 — жар, 1 — спокій);
+// водочут (kind 8) — вода поруч (mode 0 — волога, 1 — суша);
+// болечут (kind 9) — біль господаря поруч (mode 0 — біль, 1 — гарт)
+const sensorActive = (s) => s.kind === 9
+  ? (s.mode === 1 ? !acheNearby(s) : acheNearby(s))
+  : s.kind === 7
   ? (s.mode === 1 ? !fireNearby(s) : fireNearby(s))
   : s.kind === 8
   ? (s.mode === 1 ? !waterNearby(s) : waterNearby(s))
@@ -15544,6 +15607,12 @@ const sensorActive = (s) => s.kind === 7
 
 // Кристал міняє колір за видом, режимом і станом
 function applySensorLook(s) {
+  if (s.kind === 9) {
+    s.eye.material = s.mode === 1
+      ? (s.active ? HALE_SENSE_ON_MAT : HALE_SENSE_MAT)
+      : (s.active ? ACHE_SENSE_ON_MAT : ACHE_SENSE_MAT);
+    return;
+  }
   if (s.kind === 7) {
     s.eye.material = s.mode === 1
       ? (s.active ? FIRE_CALM_ON_MAT : FIRE_CALM_MAT)
@@ -15606,9 +15675,10 @@ function addSensor(x, y, z, mode = 0, kind = 0) {
   g.position.set(x + 0.5, y, z + 0.5);
   scene.add(g);
   const s = { x, y, z, group: g, eye, mode: mode === 1 ? 1 : 0,
-              kind: kind >= 1 && kind <= 8 ? kind : 0, active: null,
+              kind: kind >= 1 && kind <= 9 ? kind : 0, active: null,
               heardT: 0, heardD: 0, heardKind: null, oreId: null, oreD: 0,
-              fireSrc: null, waterSrc: null, everWet: false };
+              fireSrc: null, waterSrc: null, everWet: false,
+              acheSrc: null, everAche: false };
   applySensorLook(s);
   sensors.set(key, s);
   refreshWiresAround(x, y, z);
@@ -15641,14 +15711,16 @@ function breakSensor(key) {
 // kind 6 — лозоход: рогата лоза чує руду крізь камінь під собою;
 // kind 7 — вогнечут: кристал-жаринка чує жар поруч — лаву, багаття й
 // живе полум'я;
-// kind 8 — водочут: кристал-краплина чує воду поруч — джерело чи потік
+// kind 8 — водочут: кристал-краплина чує воду поруч — джерело чи потік;
+// kind 9 — болечут: кристал-сердечко чує біль господаря поруч — рану
+// чи голод, що спиняє загоєння
 function placeSensor(hit, kind = 0) {
   const [x, y, z] = hit.prev;
   if (!powerCellFree(x, y, z)) return false;
   if (!addSensor(x, y, z, 0, kind)) return false;
   Sound.place(GLASS);
   spawnParticles(x + 0.5, y + 0.25, z + 0.5,
-    new THREE.Color(kind === 8 ? 0x2e5f8a : kind === 7 ? 0x8a452e : kind === 6 ? 0x8a6a3e : kind === 5 ? 0x46508a : kind === 4 ? 0x3e8a8a : kind === 3 ? 0x6a4e8a : kind === 2 ? 0x8a3e5e : kind === 1 ? 0x3e6d8a : 0xb08a3e), 6,
+    new THREE.Color(kind === 9 ? 0x8a2e3e : kind === 8 ? 0x2e5f8a : kind === 7 ? 0x8a452e : kind === 6 ? 0x8a6a3e : kind === 5 ? 0x46508a : kind === 4 ? 0x3e8a8a : kind === 3 ? 0x6a4e8a : kind === 2 ? 0x8a3e5e : kind === 1 ? 0x3e6d8a : 0xb08a3e), 6,
     { radius: 0.25, speed: 1.3, upBias: 0.4, life: 0.4, size: 0.08, gravity: 10 });
   return true;
 }
@@ -15660,7 +15732,9 @@ function toggleSensorMode(s) {
   s.active = null;
   applySensorLook(s);
   Sound.lever(s.mode === 1);
-  const sparkColor = s.kind === 8
+  const sparkColor = s.kind === 9
+    ? (s.mode === 1 ? 0xd8f0a0 : 0xff8aa0)
+    : s.kind === 8
     ? (s.mode === 1 ? 0xf0e2b8 : 0x7ac4ff)
     : s.kind === 7
     ? (s.mode === 1 ? 0xe8e0d8 : 0xffb36a)
@@ -15679,7 +15753,11 @@ function toggleSensorMode(s) {
     : (s.mode === 1 ? 0xa8c4ff : 0xffe08a);
   spawnParticles(s.x + 0.5, s.y + 0.3, s.z + 0.5, new THREE.Color(sparkColor), 4,
     { radius: 0.15, speed: 0.9, upBias: 0.8, life: 0.4, size: 0.07, gravity: 2 });
-  flashItemName(s.kind === 8
+  flashItemName(s.kind === 9
+    ? (s.mode === 1
+      ? '💖 Болечут: режим «гарт» — сигнал, поки нікому поруч не дошкуляє'
+      : '💔 Болечут: режим «біль» — сигнал, поки господареві поруч дошкуляє рана чи голод')
+    : s.kind === 8
     ? (s.mode === 1
       ? '🏜️ Водочут: режим «суша» — сигнал, поки поруч не хлюпає вода'
       : '💧 Водочут: режим «волога» — сигнал, поки кристал чує воду поруч')
@@ -15768,6 +15846,14 @@ function updateSensors(dt) {
     if (s.kind === 8 && s.mode === 1 && now && s.everWet) {
       unlockAch('drained');
     }
+    // Болечут у режимі «гарт» діждався, як біль минув (чув його раніше —
+    // s.everAche), і господар ДОСІ стоїть у колі цілий і ситий: знахарка
+    // загоїла, трапезниця нагодувала — «Загоєно». Стан, не фронт: сигнал
+    // міг стояти вже кілька тиків
+    if (s.kind === 9 && s.mode === 1 && now && s.everAche &&
+        playerInPainReach(s)) {
+      unlockAch('mended');
+    }
     if (s.active === null) {           // перший замір — тихо
       s.active = now;
       applySensorLook(s);
@@ -15778,7 +15864,9 @@ function updateSensors(dt) {
     applySensorLook(s);
     Sound.sensor(now);
     if (now) {
-      const sparkColor = s.kind === 8
+      const sparkColor = s.kind === 9
+        ? (s.mode === 1 ? 0xd8f0a0 : 0xff8aa0)
+        : s.kind === 8
         ? (s.mode === 1 ? 0xf0e2b8 : 0x7ac4ff)
         : s.kind === 7
         ? (s.mode === 1 ? 0xe8e0d8 : 0xffb36a)
@@ -15806,6 +15894,7 @@ function updateSensors(dt) {
         if (s.kind === 6) unlockAch('diviner');
         else if (s.kind === 7) unlockAch('firesense');
         else if (s.kind === 8) unlockAch('watersense');
+        else if (s.kind === 9) unlockAch('painsense');
         else unlockAch(s.kind === 5 ? 'barometer' : s.kind === 4 ? 'stocksense' : s.kind === 3 ? 'earwire' : s.kind === 2 ? 'lifesense' : s.kind === 1 ? 'raingauge' : 'sensor');
       }
       // Комірник у режимі «нестача» здійняв сигнал над СПРАВЖНЬОЮ порожньою
@@ -42353,6 +42442,13 @@ function placeBlock() {
     return;
   }
 
+  // Болечут — десятий автоматичний вхід і третій сторожовий: живить
+  // мережу, поки господареві поруч дошкуляє рана чи голод
+  if (id === PAINSENSE) {
+    placeSensor(hit, 9);
+    return;
+  }
+
   // Інвертор — логічний елемент мережі: віддає протилежне до входу позаду
   if (id === INVERTER) {
     placeInverter(hit);
@@ -45353,6 +45449,32 @@ function drawBlockIcon(canvas, id) {
     ctx.fillRect(7, 6, 2, 1);
     ctx.fillStyle = '#bfe6ff';                 // відблиск
     ctx.fillRect(7, 4, 1, 1);
+    return;
+  }
+  if (id === PAINSENSE) {
+    // Процедурна іконка болечута: кам'яна основа, темна оправа,
+    // кристал-сердечко й надбите серце над ним
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.fillStyle = '#565d66';                 // тінь під основою
+    ctx.fillRect(2, 14, 12, 1);
+    ctx.fillStyle = '#6f7680';                 // кам'яна основа
+    ctx.fillRect(2, 12, 12, 2);
+    ctx.fillStyle = '#4a4f57';                 // темна оправа
+    ctx.fillRect(5, 10, 6, 2);
+    ctx.fillStyle = '#8a2e3e';                 // кристал-сердечко
+    ctx.fillRect(6, 7, 4, 3);
+    ctx.fillStyle = '#e84a6a';                 // серце над ним...
+    ctx.fillRect(5, 3, 2, 2);
+    ctx.fillRect(9, 3, 2, 2);
+    ctx.fillRect(5, 4, 6, 2);
+    ctx.fillRect(6, 6, 4, 1);
+    ctx.fillRect(7, 7, 2, 1);
+    ctx.fillStyle = '#4a0f1a';                 // ...з тріщиною болю
+    ctx.fillRect(8, 3, 1, 2);
+    ctx.fillRect(7, 5, 1, 2);
+    ctx.fillStyle = '#ffb8c8';                 // відблиск
+    ctx.fillRect(5, 3, 1, 1);
     return;
   }
   if (id === INVERTER) {
@@ -48978,6 +49100,8 @@ const ACHIEVEMENTS = [
   { id: 'livetorch',   icon: '🚨', title: 'Живий смолоскип',     desc: 'Вогнечут почув, як горить сам гравець' },
   { id: 'watersense',  icon: '💧', title: 'Чую воду',            desc: 'Водочут сам подав сигнал у мережу — поруч хлюпає вода' },
   { id: 'drained',     icon: '🏜️', title: 'Осушено',             desc: 'Водочут у режимі «суша» діждався: вода, яку він чув, зникла' },
+  { id: 'painsense',   icon: '💔', title: 'Чую біль',            desc: 'Болечут сам подав сигнал у мережу — господареві поруч дошкуляє рана чи голод' },
+  { id: 'mended',      icon: '💖', title: 'Загоєно',             desc: 'Болечут у режимі «гарт» діждався: біль, який він чув, минув — господар цілий і ситий' },
   { id: 'douser',      icon: '🧯', title: 'Погашено',            desc: 'Гасник хлюпнув у жар — над двором знялася пара' },
   { id: 'firesaved',   icon: '💦', title: 'Вихоплений з вогню',  desc: 'Гасник збив вогонь із самого гравця — мережа вперше рятує життя' },
   { id: 'froster',     icon: '🧊', title: 'Скуто кригою',        desc: 'Морозник дихнув у воду — джерело стало кригою' },
@@ -51443,6 +51567,7 @@ window.MCDebug = {
          kind: s.kind === 5 ? 'барометр' : s.kind === 4 ? 'комірник' : s.kind === 3 ? 'вухо'
              : s.kind === 2 ? 'чуйник' : s.kind === 1 ? 'дощомір'
              : s.kind === 8 ? 'водочут'
+             : s.kind === 9 ? 'болечут'
              : s.kind === 6 ? 'лозоход' : s.kind === 7 ? 'вогнечут' : 'світло',
          mode: s.kind === 5 ? (s.mode === 1 ? 'затишшя' : 'негода йде')
              : s.kind === 4 ? (s.mode === 1 ? 'нестача' : 'достаток')
@@ -51452,6 +51577,7 @@ window.MCDebug = {
              : s.kind === 6 ? (s.mode === 1 ? 'глухо' : 'жила')
              : s.kind === 7 ? (s.mode === 1 ? 'спокій' : 'жар')
              : s.kind === 8 ? (s.mode === 1 ? 'суша' : 'волога')
+             : s.kind === 9 ? (s.mode === 1 ? 'гарт' : 'біль')
                             : (s.mode === 1 ? 'ніч' : 'день'),
          active: !!s.active }));
   },
@@ -51565,6 +51691,26 @@ window.MCDebug = {
   watersenseInfo: () => [...sensors.values()].filter((s) => s.kind === 8).map((s) =>
     ({ x: s.x, y: s.y, z: s.z, mode: s.mode, active: s.active, src: s.waterSrc,
        everWet: !!s.everWet })),
+  // Болечут (для тестів); рану завдає hurtMe, голод виставляє setHunger,
+  // а гоїть рідна знахарка з трапезницею — або healMe одним рухом
+  givePainsense: () => { assignBlockToSlot(PAINSENSE); return BLOCK_NAMES[PAINSENSE]; },
+  placePainsenseAt: (x, y, z, mode = 0) => {
+    if (!placeSensor({ prev: [x, y, z] }, 9)) return false;
+    if (mode === 1) toggleSensorMode(sensors.get(sensorKey(x, y, z)));
+    return true;
+  },
+  painsenseInfo: () => [...sensors.values()].filter((s) => s.kind === 9).map((s) =>
+    ({ x: s.x, y: s.y, z: s.z, mode: s.mode, active: s.active, src: s.acheSrc,
+       everAche: !!s.everAche })),
+  hurtMe: (n = 4) => {
+    damagePlayer(Math.max(1, n | 0), 'debug');
+    return player.health;
+  },
+  healMe: () => {
+    player.health = MAX_HEALTH;
+    player.hunger = MAX_HUNGER;
+    return player.health;
+  },
   // Поставити прогноз руками: ясно зараз, негода (чи ні) за inSec секунд
   setForecast: (storm = true, inSec = 10) => {
     weatherState = 'clear';
