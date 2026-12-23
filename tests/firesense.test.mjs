@@ -7,12 +7,12 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('firesense is the eighth sensor kind: clamp, placement and the menu know it', () => {
   // addSensor приймає kind 7 (і зрізає сміття з правлених сейвів до світла)
-  assert.match(js, /kind: kind >= 1 && kind <= 8 \? kind : 0/);
+  assert.match(js, /kind: kind >= 1 && kind <= 9 \? kind : 0/);
   // ПКМ із вогнечутом у руці ставить датчик виду 7
   assert.match(js, /if \(id === FIRESENSE\) \{\s*\n\s*placeSensor\(hit, 7\);\s*\n\s*return;\s*\n\s*\}/);
   // меню (Tab) — поруч із рідними датчиками, з іменем і процедурною іконкою
   assert.match(js, /const FIRESENSE = 169;/);
-  assert.match(js, /LIFE_SENSOR, FIRESENSE, WATERSENSE, EAR/);
+  assert.match(js, /LIFE_SENSOR, FIRESENSE, WATERSENSE, PAINSENSE, EAR/);
   assert.match(js, /\[FIRESENSE\]: 'Вогнечут',/);
   const icons = (js.match(/if \(id === FIRESENSE\) \{/g) || []).length;
   assert.ok(icons >= 2, `гілок FIRESENSE (встановлення + іконка): ${icons}`);
@@ -37,7 +37,7 @@ test('the ember honestly scans the yard: lava, campfires and living flame in rea
 
 test('kind 7 in sensorActive, with an honest inverted mode', () => {
   assert.match(js,
-    /const sensorActive = \(s\) => s\.kind === 7\s*\n\s*\? \(s\.mode === 1 \? !fireNearby\(s\) : fireNearby\(s\)\)/);
+    /: s\.kind === 7\s*\n\s*\? \(s\.mode === 1 \? !fireNearby\(s\) : fireNearby\(s\)\)/);
 });
 
 test('the ember has its own looks and both modes have honest names', () => {
@@ -73,7 +73,7 @@ test('the firesense rides the save and the mechanic rebuilds it, like its kin', 
   assert.match(js,
     /sensor:\s+\{ map: \(\) => sensors,\s+args: \(e\) => \[e\.mode \| 0, e\.kind \| 0\],/);
   // спільна межа датчиків згадує й вогнечута
-  assert.match(js, /барометром, лозоходом, вогнечутом і водочутом/);
+  assert.match(js, /барометром, лозоходом, вогнечутом, водочутом і болечутом/);
 });
 
 test('sensorInfo names the ember and its modes in human words', () => {

@@ -7,12 +7,12 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('watersense is the ninth sensor kind: clamp, placement and the menu know it', () => {
   // addSensor приймає kind 8 (і зрізає сміття з правлених сейвів до світла)
-  assert.match(js, /kind: kind >= 1 && kind <= 8 \? kind : 0/);
+  assert.match(js, /kind: kind >= 1 && kind <= 9 \? kind : 0/);
   // ПКМ із водочутом у руці ставить датчик виду 8
   assert.match(js, /if \(id === WATERSENSE\) \{\s*\n\s*placeSensor\(hit, 8\);\s*\n\s*return;\s*\n\s*\}/);
   // меню (Tab) — поруч із вогнечутом, з іменем і процедурною іконкою
   assert.match(js, /const WATERSENSE = 173;/);
-  assert.match(js, /FIRESENSE, WATERSENSE, EAR/);
+  assert.match(js, /FIRESENSE, WATERSENSE, PAINSENSE, EAR/);
   assert.match(js, /\[WATERSENSE\]: 'Водочут',/);
   const icons = (js.match(/if \(id === WATERSENSE\) \{/g) || []).length;
   assert.ok(icons >= 2, `гілок WATERSENSE (встановлення + іконка): ${icons}`);
@@ -71,7 +71,7 @@ test('the watersense rides the save and the mechanic rebuilds it, like its kin',
   assert.match(js,
     /sensor:\s+\{ map: \(\) => sensors,\s+args: \(e\) => \[e\.mode \| 0, e\.kind \| 0\],/);
   // спільна межа датчиків згадує й водочута
-  assert.match(js, /вогнечутом і водочутом/);
+  assert.match(js, /вогнечутом, водочутом і болечутом/);
 });
 
 test('sensorInfo names the droplet and its modes in human words', () => {
