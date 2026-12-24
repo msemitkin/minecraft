@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('mortar is in the menu with a name, an id and a procedural icon', () => {
   assert.match(js, /const MORTAR = 159;/);
-  assert.match(js, /STICKY_PISTON, FAN, DOUSER, FROSTER, MORTAR, SLUICE,/);
+  assert.match(js, /STICKY_PISTON, FAN, SPRINGBOARD, DOUSER, FROSTER, MORTAR, SLUICE,/);
   assert.match(js, /\[MORTAR\]: 'Салютниця',/);
   // гілки встановлення з руки та іконки
   const branches = (js.match(/if \(id === MORTAR\) \{/g) || []).length;
@@ -56,7 +56,7 @@ test('a salvo outlives its mortar: rockets are ticked before the registry check'
   assert.ok(rocketsLoop >= 0 && sizeCheck > rocketsLoop,
     'ракети оновлюються до перевірки реєстру');
   // салютниці тикають після міхів, тим самим подихом мережі
-  assert.match(js, /updateFans\(dt\);[\s\S]{0,400}\/\/ Салютниці[\s\S]{0,200}updateMortars\(dt\);/);
+  assert.match(js, /updateFans\(dt\);[\s\S]{0,700}\/\/ Салютниці[\s\S]{0,200}updateMortars\(dt\);/);
 });
 
 test('position and charge ride into the save; rockets in flight are never saved', () => {
@@ -69,12 +69,12 @@ test('position and charge ride into the save; rockets in flight are never saved'
 test('the mechanic rebuilds the mortar with the same charge, the cell rules know it', () => {
   assert.match(js, /mortar:\s+\{ map: \(\) => mortars,\s+args: \(e\) => \[e\.charge \| 0\],\s*\n\s*make: \(x, y, z, a\) => addMortar\(x, y, z, a\[0\] \| 0\) \},/);
   // клітинка салютниці зайнята всюди, де зайнята клітинка міха
-  const pair = (js.match(/fans\.has\(k\) \|\| dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| mortars\.has\(k\)/g) || []).length;
+  const pair = (js.match(/fans\.has\(k\) \|\| dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| springs\.has\(k\) \|\| mortars\.has\(k\)/g) || []).length;
   assert.ok(pair >= 15, `ланцюжків зайнятості: ${pair}`);
-  const neg = (js.match(/!fans\.has\(k\) && !dousers\.has\(k\) && !frosters\.has\(k\) && !mortars\.has\(k\)/g) || []).length;
+  const neg = (js.match(/!fans\.has\(k\) && !dousers\.has\(k\) && !frosters\.has\(k\) && !springs\.has\(k\) && !mortars\.has\(k\)/g) || []).length;
   assert.equal(neg, 2);
   // тихий вихід updatePower знає і про салютниці, і про залп у повітрі
-  assert.match(js, /fans\.size === 0 && dousers\.size === 0 && frosters\.size === 0 && mortars\.size === 0 && mortarRockets\.length === 0 &&/);
+  assert.match(js, /fans\.size === 0 && dousers\.size === 0 && frosters\.size === 0 && springs\.size === 0 && mortars\.size === 0 && mortarRockets\.length === 0 &&/);
 });
 
 test('both achievements and both sounds are in place', () => {

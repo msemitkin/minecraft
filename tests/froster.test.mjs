@@ -8,7 +8,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 test('the froster lives in the menu next to the douser, with a name and an icon', () => {
   assert.match(js, /const FROSTER = 171;/);
   assert.match(js, /const ICE = 172;/);
-  assert.match(js, /STICKY_PISTON, FAN, DOUSER, FROSTER, MORTAR,/);
+  assert.match(js, /STICKY_PISTON, FAN, SPRINGBOARD, DOUSER, FROSTER, MORTAR,/);
   assert.match(js, /\[FROSTER\]: 'Морозник',/);
   assert.match(js, /\[ICE\]: 'Крига',/);
   // ПКМ із морозником у руці ставить прилад на тверду опору
@@ -108,7 +108,7 @@ test('the froster rides the save and the mechanic rebuilds it, like its kin', ()
   assert.match(js,
     /froster:\s+\{ map: \(\) => frosters,\s+args: \(\) => \[\],\s*\n\s*make: \(x, y, z\) => addFroster\(x, y, z\) \},/);
   // клітинка морозника чесно зайнята для інших приладів і блоків
-  assert.match(js, /dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| mortars\.has\(k\)/);
+  assert.match(js, /dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| springs\.has\(k\) \|\| mortars\.has\(k\)/);
   // реєстр криги відбудовується зі слідів edits — без окремого поля сейва
   assert.match(js,
     /for \(const \[k, v\] of edits\) if \(v === ICE\) iceCells\.add\(k\);/);
