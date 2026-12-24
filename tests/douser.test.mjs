@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('the douser lives in the menu next to the fan, with a name and an icon', () => {
   assert.match(js, /const DOUSER = 170;/);
-  assert.match(js, /STICKY_PISTON, FAN, DOUSER, FROSTER, MORTAR,/);
+  assert.match(js, /STICKY_PISTON, FAN, SPRINGBOARD, DOUSER, FROSTER, MORTAR,/);
   assert.match(js, /\[DOUSER\]: 'Гасник',/);
   // ПКМ із гасником у руці ставить прилад на тверду опору
   assert.match(js, /if \(id === DOUSER\) \{\s*\n\s*placeDouser\(hit\);\s*\n\s*return;\s*\n\s*\}/);
@@ -76,7 +76,7 @@ test('the douser rides the save and the mechanic rebuilds it, like its kin', () 
   assert.match(js,
     /douser:\s+\{ map: \(\) => dousers,\s+args: \(\) => \[\],\s*\n\s*make: \(x, y, z\) => addDouser\(x, y, z\) \},/);
   // клітинка гасника зайнята для інших приладів і блоків
-  assert.match(js, /fans\.has\(k\) \|\| dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| mortars\.has\(k\)/);
+  assert.match(js, /fans\.has\(k\) \|\| dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| springs\.has\(k\) \|\| mortars\.has\(k\)/);
 });
 
 test('the help describes the douser in both control schemes and search finds it', () => {
