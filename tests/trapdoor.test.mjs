@@ -56,6 +56,9 @@ test('the trapdoor holds to a side rim or the floor, and honestly crumbles witho
   // перевірка опори їде поруч із дверима в кожному оновленні блоків
   const validates = (js.match(/validateTrapdoors\(\);/g) || []).length;
   assert.ok(validates >= 6, `викликів validateTrapdoors: ${validates}`);
+  // і щокадру в тику люків — як підкидач
+  assert.match(js,
+    /function updateTrapdoors\(dt\) \{[\s\S]{0,400}?breakTrapdoor\(t\);\s*\n\s*continue;/);
 });
 
 test('the trapdoor rides the save and old saves stay whole', () => {

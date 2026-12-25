@@ -11535,10 +11535,16 @@ function toggleTrapdoor(t) {
   return true;
 }
 
-// Плавний оберт віка до цільового кута
+// Тик люків: опора й зайнятість щокадру (як у підкидача) та плавний
+// оберт віка до цільового кута
 function updateTrapdoors(dt) {
   if (trapdoors.size === 0) return;
   for (const t of trapdoors.values()) {
+    // Блок зайняв клітинку чи зник останній твердий сусід — розібрати
+    if (isSolid(blockAt(t.x, t.y, t.z)) || !trapdoorSupportedAt(t.x, t.y, t.z)) {
+      breakTrapdoor(t);
+      continue;
+    }
     const target = t.open ? TRAPDOOR_OPEN_ANGLE : 0;
     if (t.angle === target) continue;
     const step = TRAPDOOR_SWING_V * dt;
