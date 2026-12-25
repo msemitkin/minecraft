@@ -108,7 +108,7 @@ test('the froster rides the save and the mechanic rebuilds it, like its kin', ()
   assert.match(js,
     /froster:\s+\{ map: \(\) => frosters,\s+args: \(\) => \[\],\s*\n\s*make: \(x, y, z\) => addFroster\(x, y, z\) \},/);
   // клітинка морозника чесно зайнята для інших приладів і блоків
-  assert.match(js, /dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| springs\.has\(k\) \|\| mortars\.has\(k\)/);
+  assert.match(js, /dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| springs\.has\(k\) \|\| trapdoors\.has\(k\) \|\| mortars\.has\(k\)/);
   // реєстр криги відбудовується зі слідів edits — без окремого поля сейва
   assert.match(js,
     /for \(const \[k, v\] of edits\) if \(v === ICE\) iceCells\.add\(k\);/);

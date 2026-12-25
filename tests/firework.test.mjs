@@ -69,9 +69,9 @@ test('position and charge ride into the save; rockets in flight are never saved'
 test('the mechanic rebuilds the mortar with the same charge, the cell rules know it', () => {
   assert.match(js, /mortar:\s+\{ map: \(\) => mortars,\s+args: \(e\) => \[e\.charge \| 0\],\s*\n\s*make: \(x, y, z, a\) => addMortar\(x, y, z, a\[0\] \| 0\) \},/);
   // клітинка салютниці зайнята всюди, де зайнята клітинка міха
-  const pair = (js.match(/fans\.has\(k\) \|\| dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| springs\.has\(k\) \|\| mortars\.has\(k\)/g) || []).length;
+  const pair = (js.match(/fans\.has\(k\) \|\| dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| springs\.has\(k\) \|\| trapdoors\.has\(k\) \|\| mortars\.has\(k\)/g) || []).length;
   assert.ok(pair >= 15, `ланцюжків зайнятості: ${pair}`);
-  const neg = (js.match(/!fans\.has\(k\) && !dousers\.has\(k\) && !frosters\.has\(k\) && !springs\.has\(k\) && !mortars\.has\(k\)/g) || []).length;
+  const neg = (js.match(/!fans\.has\(k\) && !dousers\.has\(k\) && !frosters\.has\(k\) && !springs\.has\(k\) && !trapdoors\.has\(k\) && !mortars\.has\(k\)/g) || []).length;
   assert.equal(neg, 2);
   // тихий вихід updatePower знає і про салютниці, і про залп у повітрі
   assert.match(js, /fans\.size === 0 && dousers\.size === 0 && frosters\.size === 0 && springs\.size === 0 && mortars\.size === 0 && mortarRockets\.length === 0 &&/);

@@ -76,7 +76,7 @@ test('the douser rides the save and the mechanic rebuilds it, like its kin', () 
   assert.match(js,
     /douser:\s+\{ map: \(\) => dousers,\s+args: \(\) => \[\],\s*\n\s*make: \(x, y, z\) => addDouser\(x, y, z\) \},/);
   // клітинка гасника зайнята для інших приладів і блоків
-  assert.match(js, /fans\.has\(k\) \|\| dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| springs\.has\(k\) \|\| mortars\.has\(k\)/);
+  assert.match(js, /fans\.has\(k\) \|\| dousers\.has\(k\) \|\| frosters\.has\(k\) \|\| springs\.has\(k\) \|\| trapdoors\.has\(k\) \|\| mortars\.has\(k\)/);
 });
 
 test('the help describes the douser in both control schemes and search finds it', () => {
