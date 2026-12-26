@@ -1528,6 +1528,18 @@ const SPRINGBOARD = 175;
 // ловить і викидає. Ставиться ПКМ на край твердої опори (збоку чи
 // знизу), ЛКМ знімає. Нове дієслово — відчиняти діл.
 const TRAPDOOR = 176;
+// Крило — річ у торбі (як гак-кішка, не воксель): дубовий костур-лонжерон
+// із полотняними лопатями. Доки крило в руці, господар ПАДАЄ ІНАКШЕ:
+// затиснутий стрибок (Space чи кнопка ⬆) у падінні розкриває полотно —
+// зниження сповільнюється до плавного ширяння, а погляд стає кермом:
+// куди дивишся, туди й летиш. Розкриті крила гасять арку падіння —
+// приземлення з-під хмар м'яке, як на полотно підкидача. Відпустив
+// стрибок (чи сховав крило) — полотно складається і падіння знову
+// чесне. Колія возить по землі, міст стелить дорогу, човен пливе,
+// брама переносить, підкидач жбурляє вгору — а ПОВІТРЯ дорогою ще не
+// було: кожен зліт кінчався падінням. Підкидач ×3 + крило — трамплін
+// у небо; вежа + крило — виліт за обрій. Нове дієслово — ширяти.
+const GLIDER = 177;
 const MASK_SEE_R = 6;          // радіус, з якого нечисть бачить гравця в масці (звично 26)
 const JACK_GUARD_R = 8;         // радіус відлякування нечисті ліхтарем (смолоскип — 7)
 const JACK_BLOOD_GUARD_R = 3.5; // кривавої ночі ліхтар тримає нечисть лише впритул
@@ -1717,6 +1729,7 @@ const BLOCK_NAMES = {
   [ANVIL]: 'Ковадло',
   [LEASH]: 'Повідець',
   [GRAPPLE]: 'Гак-кішка',
+  [GLIDER]: 'Крило',
   [LIGHTNING_ROD]: 'Громовідвід',
   [FLOWER_POPPY]: 'Мак', [FLOWER_DANDELION]: 'Кульбаба',
   [FLOWER_CORNFLOWER]: 'Волошка',
@@ -1849,7 +1862,7 @@ const ALL_BLOCKS = [
   TNT, COAL, IRON, GOLD, DIAMOND, CACTUS, TORCH, SEEDS, SAPLING, BOW, ROD, BED,
   BUCKET, BOAT, LADDER, DOOR, TRAPDOOR, FENCE, GATE, EGG, SIGN, RAIL, MINECART, CAMPFIRE,
   SNOWBALL, STARBLOCK, TREASURE, BEEHIVE, BONEMEAL, SCARECROW, ANVIL, LEASH,
-  GRAPPLE, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
+  GRAPPLE, GLIDER, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
   LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, FIRESENSE, WATERSENSE, PAINSENSE, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
   STICKY_PISTON, FAN, SPRINGBOARD, DOUSER, FROSTER, MORTAR, SLUICE, MUSIC_BOX, PORTAL, BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
   SWITCH_RAIL,
@@ -2766,6 +2779,11 @@ const Sound = (() => {
     cushion() {
       noise({ dur: 0.16, gain: 0.14, type: 'lowpass', freq: 240, q: 0.7 });
       tone({ freq: 150, dur: 0.18, type: 'sine', gain: 0.08, slideTo: 90 });
+    },
+    // Крило розкрилося: шелест полотна й посвист зустрічного вітру
+    glideOpen() {
+      noise({ dur: 0.28, gain: 0.13, type: 'bandpass', freq: 1100, q: 0.6, attack: 0.03 });
+      tone({ freq: 300, dur: 0.22, type: 'sine', gain: 0.05, slideTo: 520 });
     },
     // Збитий плід опунції: пружний «плюх» зірваного плоду
     fruitPop() {
@@ -4552,6 +4570,10 @@ const CHEESE_FOOD = 9;          // скільки голоду відновлю�
 const EAT_COOLDOWN = 0.9;       // пауза між поїданнями, с
 const HUNGER_PER_EXHAUSTION = 4; // одиниць виснаження на 1 одиницю голоду
 const FALL_SAFE = 3;            // блоки падіння без шкоди
+const GLIDE_SINK = -3;          // блоків за секунду: плавне зниження на розкритому крилі
+const GLIDE_SPEED = 9;          // блоків за секунду вперед — куди дивиться погляд
+const GLIDE_ACH_DIST = 30;      // блоків одним льотом — «Альбатрос»
+const GLIDE_TRAIL_COLOR = new THREE.Color(0xf2e9d8); // пір'їни-часточки сліду крила
 const SPAWN = { x: 8, z: 8 };
 // Точка відродження: null — стандартний спавн; інакше {x,z} закріплене ліжком (сном)
 let spawnPoint = (savedGame && savedGame.spawn &&
@@ -4933,6 +4955,35 @@ function updatePlayer(dt) {
       player.exhaustion += keys['ShiftLeft'] || keys['ShiftRight'] ? 0.8 : 0.2;
     }
   }
+
+  // Крило: затиснутий стрибок у падінні розкриває полотно — зниження
+  // сповільнюється до плавного ширяння, погляд стає кермом, а арка
+  // падіння гасне. Відпустив стрибок, торкнувся землі, води чи драбини,
+  // сховав крило — полотно складається і падіння знову чесне
+  const gliding = !flying && !onLadder && !inLiquid && !player.dead &&
+    !player.onGround && grapple.state !== 'pull' && player.vel.y < 0 &&
+    hotbar[selectedSlot] === GLIDER && !!keys['Space'];
+  if (gliding) {
+    player.vel.y = Math.max(player.vel.y, GLIDE_SINK);
+    player.vel.x = -Math.sin(player.yaw) * GLIDE_SPEED;
+    player.vel.z = -Math.cos(player.yaw) * GLIDE_SPEED;
+    player.fallPeakY = player.pos.y;   // розкриті крила гасять арку падіння
+    if (!player.gliding) { Sound.glideOpen(); unlockAch('glide'); }
+    player.glideDist = (player.glideDist || 0) +
+      Math.hypot(player.vel.x, player.vel.z) * dt;
+    if (player.glideDist >= GLIDE_ACH_DIST) unlockAch('albatross');
+    // Пір'їни полотна — рідкий слід у небі
+    player.glideTrail = (player.glideTrail || 0) - dt;
+    if (player.glideTrail <= 0) {
+      player.glideTrail = 0.22;
+      spawnParticles(player.pos.x, player.pos.y + 1.1, player.pos.z,
+        GLIDE_TRAIL_COLOR, 2,
+        { radius: 0.4, speed: 0.6, upBias: 0.2, life: 0.5, size: 0.06, gravity: 1.5 });
+    }
+  } else {
+    player.glideDist = 0;
+  }
+  player.gliding = gliding;
 
   // Мотузка гака тягне до якоря: власний рух і гравітація мовчать,
   // Space (не утримуваний із моменту пострілу) — відпустити мотузку
@@ -41639,6 +41690,10 @@ function placeBlock() {
   // а коли мотузка вже в роботі — відпустити її
   if (hotbar[selectedSlot] === GRAPPLE) { fireGrapple(); return; }
 
+  // Крило в руці — річ польоту, не блок: ПКМ нічого не ставить,
+  // полотно розкривається затиснутим стрибком у падінні
+  if (hotbar[selectedSlot] === GLIDER) return;
+
   // Гартування клинка: ПКМ по джерелу лави з алмазним мечем розжарює його,
   // ПКМ по воді — гартує. До raycast (флюїди не тверді), але відро головніше:
   // з відром у руці флюїди лишаються за ним
@@ -46905,6 +46960,28 @@ function drawBlockIcon(canvas, id) {
     ctx.fillRect(13, 6, 1, 1);
     return;
   }
+  if (id === GLIDER) {
+    // Процедурна іконка крила: дубовий лонжерон, руків'я і два
+    // полотняні крила з відблиском
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.fillStyle = '#d9cdb4';                 // тінь полотна
+    ctx.fillRect(1, 8, 6, 1);
+    ctx.fillRect(9, 8, 6, 1);
+    ctx.fillStyle = '#f2e9d8';                 // полотняні лопаті
+    ctx.fillRect(1, 5, 6, 3);
+    ctx.fillRect(9, 5, 6, 3);
+    ctx.fillRect(2, 8, 4, 1);
+    ctx.fillRect(10, 8, 4, 1);
+    ctx.fillStyle = '#8a5a28';                 // дубовий лонжерон
+    ctx.fillRect(1, 5, 14, 1);
+    ctx.fillStyle = '#63401f';                 // руків'я посередині
+    ctx.fillRect(7, 5, 2, 6);
+    ctx.fillStyle = '#ffffff';                 // зблиск на полотні
+    ctx.fillRect(3, 6, 2, 1);
+    ctx.fillRect(11, 6, 2, 1);
+    return;
+  }
   if (id === COLLECTOR) {
     // Процедурна іконка збирача: кам'яна тумба, мідна підкова-магніт зі
     // срібними наконечниками й кістка, що летить до неї
@@ -49664,6 +49741,8 @@ const ACHIEVEMENTS = [
   { id: 'springcatch', icon: '🪶', title: 'Упіймано мʼяко',      desc: 'Полотно підкидача впіймало падіння, що мало б боліти' },
   { id: 'trapdoor',    icon: '🕳', title: 'Ляда',                desc: 'Люк відчинився — двір навчився відчиняти підлогу' },
   { id: 'pitfall',     icon: '🪤', title: 'Провалля',            desc: 'Люк відчинився просто під чиїмись ногами — гість пішов униз' },
+  { id: 'glide',       icon: '🪁', title: 'На крилі',            desc: 'Крило розкрилося в падінні — господар уперше ширяє, а не падає' },
+  { id: 'albatross',   icon: '🦅', title: 'Альбатрос',           desc: 'Тридцять блоків одним льотом — повітря стало дорогою' },
   { id: 'invert',      icon: '🔀', title: 'Сигнал навпаки',     desc: 'Інвертор перекрив сигнал: на вході є — на виході нема' },
   { id: 'blinker',     icon: '🔁', title: 'Мигалка',            desc: 'Зациклений інвертор сам заблимав сигналом' },
   { id: 'relay',       icon: '⏳', title: 'Ретранслятор',       desc: 'Повторювач прийняв сигнал і доніс його далі крізь витримку' },
@@ -50260,6 +50339,19 @@ window.MCDebug = {
     ({ x: t.x, y: t.y, z: t.z, dx: t.dx, dz: t.dz, open: t.open,
        angle: +t.angle.toFixed(2) })),
   trapdoorBlocked: (x, y, z) => trapdoorBlocksCell(x | 0, y | 0, z | 0),
+  // Крило (для тестів)
+  giveGlider: () => { assignBlockToSlot(GLIDER); return BLOCK_NAMES[GLIDER]; },
+  glideInfo: () => ({ gliding: !!player.gliding,
+    dist: +(player.glideDist || 0).toFixed(2),
+    held: hotbar[selectedSlot] === GLIDER }),
+  hoistPlayer: (dy = 25) => {
+    player.pos.y = Math.min(HEIGHT - 2, player.pos.y + dy);
+    player.vel.set(0, 0, 0);
+    player.fallPeakY = player.pos.y;
+    player.onGround = false;
+    return player.pos.y;
+  },
+  holdJump: (on = true) => { keys['Space'] = !!on; return !!keys['Space']; },
   // Паркани та хвіртки (для тестів)
   giveFence: () => { assignBlockToSlot(FENCE); return BLOCK_NAMES[FENCE]; },
   giveGate: () => { assignBlockToSlot(GATE); return BLOCK_NAMES[GATE]; },
