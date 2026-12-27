@@ -115,6 +115,18 @@ kbd {
 }
 
 /* ===== HUD ===== */
+/* Кільце окуляра далекогляда: край зору темніє, середина чиста */
+#spyglass-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(ellipse at center,
+    rgba(0, 0, 0, 0) 42%,
+    rgba(0, 0, 0, 0.45) 68%,
+    rgba(10, 8, 4, 0.9) 88%);
+}
+
 #crosshair {
   position: fixed;
   left: 50%;

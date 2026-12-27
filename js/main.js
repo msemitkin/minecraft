@@ -1540,6 +1540,26 @@ const TRAPDOOR = 176;
 // було: кожен зліт кінчався падінням. Підкидач ×3 + крило — трамплін
 // у небо; вежа + крило — виліт за обрій. Нове дієслово — ширяти.
 const GLIDER = 177;
+// Далекогляд — річ у торбі (як крило, не воксель): латунна труба зі
+// шліфованою лінзою. Мінімапа малює світ згори, фотограф заморожує
+// кадр, маяк кличе здалеку — а САМЕ ОКО господаря ніколи не сягало
+// обрію: все, що далі витягнутої руки, тонуло в серпанку далини. Доки
+// труба в руці, затиснута ПКМ (чи кнопка ▦ на сенсорі) наближає світ:
+// поле зору плавно звужується вчетверо, погляд сповільнюється для
+// точного прицілу, а край зору темніє кільцем окуляра. Відпустив
+// кнопку чи сховав трубу — світ так само плавно вертається. ПКМ із
+// трубою нічого не ставить — це річ ока, не блок. Нове дієслово —
+// розглядати.
+const SPYGLASS = 178;
+const BASE_FOV = 75;                 // звичне поле зору камери
+const SPY_FOV = 19;                  // поле зору крізь лінзу (≈ ×4 ближче)
+const SPY_ZOOM_RATE = 9;             // швидкість плавного переходу поля зору
+const SPY_ACH_DIST = 40;             // «Соколине око»: звір щонайменше за стільки блоків
+const SPY_ACH_COS = Math.cos(0.035); // ...і погляд справді на ньому (~2°)
+let spyHeld = false;                 // ПКМ чи кнопка ▦ затиснута з трубою в руці
+const _spyDir = new THREE.Vector3();   // куди дивиться око крізь лінзу
+const _spyEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const spyVignette = document.getElementById('spyglass-vignette');
 const MASK_SEE_R = 6;          // радіус, з якого нечисть бачить гравця в масці (звично 26)
 const JACK_GUARD_R = 8;         // радіус відлякування нечисті ліхтарем (смолоскип — 7)
 const JACK_BLOOD_GUARD_R = 3.5; // кривавої ночі ліхтар тримає нечисть лише впритул
@@ -1730,6 +1750,7 @@ const BLOCK_NAMES = {
   [LEASH]: 'Повідець',
   [GRAPPLE]: 'Гак-кішка',
   [GLIDER]: 'Крило',
+  [SPYGLASS]: 'Далекогляд',
   [LIGHTNING_ROD]: 'Громовідвід',
   [FLOWER_POPPY]: 'Мак', [FLOWER_DANDELION]: 'Кульбаба',
   [FLOWER_CORNFLOWER]: 'Волошка',
@@ -1862,7 +1883,7 @@ const ALL_BLOCKS = [
   TNT, COAL, IRON, GOLD, DIAMOND, CACTUS, TORCH, SEEDS, SAPLING, BOW, ROD, BED,
   BUCKET, BOAT, LADDER, DOOR, TRAPDOOR, FENCE, GATE, EGG, SIGN, RAIL, MINECART, CAMPFIRE,
   SNOWBALL, STARBLOCK, TREASURE, BEEHIVE, BONEMEAL, SCARECROW, ANVIL, LEASH,
-  GRAPPLE, GLIDER, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
+  GRAPPLE, GLIDER, SPYGLASS, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
   LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, FIRESENSE, WATERSENSE, PAINSENSE, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
   STICKY_PISTON, FAN, SPRINGBOARD, DOUSER, FROSTER, MORTAR, SLUICE, MUSIC_BOX, PORTAL, BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
   SWITCH_RAIL,
@@ -2784,6 +2805,11 @@ const Sound = (() => {
     glideOpen() {
       noise({ dur: 0.28, gain: 0.13, type: 'bandpass', freq: 1100, q: 0.6, attack: 0.03 });
       tone({ freq: 300, dur: 0.22, type: 'sine', gain: 0.05, slideTo: 520 });
+    },
+    // Далекогляд розсунувся: латунний шурхіт труби й скляний зблиск лінзи
+    spyOpen() {
+      noise({ dur: 0.12, gain: 0.07, type: 'bandpass', freq: 900, q: 1.1 });
+      tone({ freq: 880, dur: 0.16, type: 'sine', gain: 0.05, slideTo: 1320 });
     },
     // Збитий плід опунції: пружний «плюх» зірваного плоду
     fruitPop() {
@@ -3998,7 +4024,7 @@ function disposeChunkMesh(entry, scene) {
 // Гра
 // ============================================================
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 1000);
+const camera = new THREE.PerspectiveCamera(BASE_FOV, innerWidth / innerHeight, 0.1, 1000);
 const renderer = new THREE.WebGLRenderer({ antialias: false });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -5076,6 +5102,39 @@ function updatePlayer(dt) {
     player.fallPeakY = Math.max(player.fallPeakY, player.pos.y);
   }
   player.prevOnGround = player.onGround;
+
+  // Далекогляд: затиснута ПКМ (чи ▦) з трубою в руці наближає обрій —
+  // поле зору плавно звужується вчетверо, край зору темніє кільцем
+  // окуляра; відпустив кнопку чи сховав трубу — світ плавно вертається
+  const spying = !player.dead && hotbar[selectedSlot] === SPYGLASS && spyHeld;
+  if (spying && !player.spying) { Sound.spyOpen(); unlockAch('spy'); }
+  player.spying = spying;
+  const spyTarget = spying ? SPY_FOV : BASE_FOV;
+  if (camera.fov !== spyTarget) {
+    camera.fov += (spyTarget - camera.fov) * Math.min(1, SPY_ZOOM_RATE * dt);
+    if (Math.abs(camera.fov - spyTarget) < 0.1) camera.fov = spyTarget;
+    camera.updateProjectionMatrix();
+  }
+  if (spyVignette) {
+    const spyShown = spyVignette.style.display !== 'none';
+    if (spying !== spyShown) spyVignette.style.display = spying ? 'block' : 'none';
+  }
+  // Соколине око: крізь лінзу затримав погляд на живому звірові
+  // щонайменше за сорок блоків — жодна грива не сховається
+  if (spying) {
+    _spyDir.set(0, 0, -1).applyEuler(_spyEuler.set(player.pitch, player.yaw, 0, 'YXZ'));
+    const ex = player.pos.x, ey = player.pos.y + EYE, ez = player.pos.z;
+    for (const a of animals) {
+      if (a.health <= 0) continue;
+      const dx = a.pos.x - ex, dy = a.pos.y + a.height * 0.5 - ey, dz = a.pos.z - ez;
+      const d = Math.hypot(dx, dy, dz);
+      if (d < SPY_ACH_DIST) continue;
+      if ((dx * _spyDir.x + dy * _spyDir.y + dz * _spyDir.z) / d >= SPY_ACH_COS) {
+        unlockAch('hawkeye');
+        break;
+      }
+    }
+  }
 
   camera.position.set(player.pos.x, player.pos.y + EYE, player.pos.z);
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
@@ -41694,6 +41753,10 @@ function placeBlock() {
   // полотно розкривається затиснутим стрибком у падінні
   if (hotbar[selectedSlot] === GLIDER) return;
 
+  // Далекогляд у руці — річ ока, не блок: ПКМ нічого не ставить,
+  // затиснута кнопка наближає обрій (див. updatePlayer)
+  if (hotbar[selectedSlot] === SPYGLASS) return;
+
   // Гартування клинка: ПКМ по джерелу лави з алмазним мечем розжарює його,
   // ПКМ по воді — гартує. До raycast (флюїди не тверді), але відро головніше:
   // з відром у руці флюїди лишаються за ним
@@ -46982,6 +47045,29 @@ function drawBlockIcon(canvas, id) {
     ctx.fillRect(11, 6, 2, 1);
     return;
   }
+  if (id === SPYGLASS) {
+    // Процедурна іконка далекогляда: латунна труба з двох колін
+    // навскоси, блакитна лінза і зблиск на склі
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.fillStyle = '#7a5a22';                 // тінь під трубою
+    ctx.fillRect(3, 12, 5, 2);
+    ctx.fillStyle = '#c9a23f';                 // широке коліно (окуляр)
+    ctx.fillRect(2, 10, 6, 3);
+    ctx.fillStyle = '#a8842f';                 // вузьке коліно до лінзи
+    ctx.fillRect(7, 7, 5, 3);
+    ctx.fillStyle = '#e3b93e';                 // латунний відблиск
+    ctx.fillRect(3, 10, 4, 1);
+    ctx.fillRect(8, 7, 3, 1);
+    ctx.fillStyle = '#7ec8e3';                 // лінза
+    ctx.fillRect(12, 5, 2, 3);
+    ctx.fillStyle = '#def3ff';                 // зблиск на склі
+    ctx.fillRect(12, 5, 1, 1);
+    ctx.fillStyle = '#fffbe6';                 // промінчик спійманого світла
+    ctx.fillRect(14, 3, 1, 1);
+    ctx.fillRect(15, 5, 1, 1);
+    return;
+  }
   if (id === COLLECTOR) {
     // Процедурна іконка збирача: кам'яна тумба, мідна підкова-магніт зі
     // срібними наконечниками й кістка, що летить до неї
@@ -49037,8 +49123,10 @@ renderer.domElement.addEventListener('touchmove', (e) => {
   e.preventDefault();
   for (const t of e.changedTouches) {
     if (t.identifier !== lookTouch.id) continue;
-    player.yaw -= (t.clientX - lookTouch.x) * 0.005;
-    player.pitch -= (t.clientY - lookTouch.y) * 0.005;
+    // Крізь лінзу далекогляда погляд повільніший — пропорційно до зуму
+    const tSens = 0.005 * (camera.fov / BASE_FOV);
+    player.yaw -= (t.clientX - lookTouch.x) * tSens;
+    player.pitch -= (t.clientY - lookTouch.y) * tSens;
     player.pitch = THREE.MathUtils.clamp(player.pitch, -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
     lookTouch.x = t.clientX;
     lookTouch.y = t.clientY;
@@ -49120,7 +49208,13 @@ bindTouchButton('btn-break',
   () => { startBreakOrAttack(); },
   () => { mining = false; releaseBow(); });
 
-bindTouchButton('btn-place', () => placeBlock());
+bindTouchButton('btn-place',
+  () => {
+    // Далекогляд у руці: затиснута ▦ дивиться, а не ставить
+    if (hotbar[selectedSlot] === SPYGLASS) { spyHeld = true; return; }
+    placeBlock();
+  },
+  () => { spyHeld = false; });
 
 bindTouchButton('btn-eat', () => eatFood());
 
@@ -49139,8 +49233,10 @@ document.getElementById('btn-pause').addEventListener('click', () => exitMobileM
 
 document.addEventListener('mousemove', (e) => {
   if (!isLocked()) return;
-  player.yaw -= e.movementX * 0.0022;
-  player.pitch -= e.movementY * 0.0022;
+  // Крізь лінзу далекогляда погляд повільніший — пропорційно до зуму
+  const sens = 0.0022 * (camera.fov / BASE_FOV);
+  player.yaw -= e.movementX * sens;
+  player.pitch -= e.movementY * sens;
   player.pitch = THREE.MathUtils.clamp(player.pitch, -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
 });
 
@@ -49148,11 +49244,16 @@ document.addEventListener('mousedown', (e) => {
   Sound.resume();
   if (!isLocked()) return;
   if (e.button === 0) startBreakOrAttack();
-  if (e.button === 2) placeBlock();
+  if (e.button === 2) {
+    // Далекогляд у руці: затиснута ПКМ дивиться, а не ставить
+    if (hotbar[selectedSlot] === SPYGLASS) spyHeld = true;
+    else placeBlock();
+  }
 });
 
 document.addEventListener('mouseup', (e) => {
   if (e.button === 0) { mining = false; releaseBow(); }
+  if (e.button === 2) spyHeld = false;
 });
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -49743,6 +49844,8 @@ const ACHIEVEMENTS = [
   { id: 'pitfall',     icon: '🪤', title: 'Провалля',            desc: 'Люк відчинився просто під чиїмись ногами — гість пішов униз' },
   { id: 'glide',       icon: '🪁', title: 'На крилі',            desc: 'Крило розкрилося в падінні — господар уперше ширяє, а не падає' },
   { id: 'albatross',   icon: '🦅', title: 'Альбатрос',           desc: 'Тридцять блоків одним льотом — повітря стало дорогою' },
+  { id: 'spy',         icon: '🔭', title: 'Око обрію',           desc: 'Далекогляд уперше наблизив світ — обрій став учетверо ближчим' },
+  { id: 'hawkeye',     icon: '👁️', title: 'Соколине око',        desc: 'Крізь лінзу розгледів живого звіра за сорок блоків — жодна грива не сховається' },
   { id: 'invert',      icon: '🔀', title: 'Сигнал навпаки',     desc: 'Інвертор перекрив сигнал: на вході є — на виході нема' },
   { id: 'blinker',     icon: '🔁', title: 'Мигалка',            desc: 'Зациклений інвертор сам заблимав сигналом' },
   { id: 'relay',       icon: '⏳', title: 'Ретранслятор',       desc: 'Повторювач прийняв сигнал і доніс його далі крізь витримку' },
@@ -50352,6 +50455,28 @@ window.MCDebug = {
     return player.pos.y;
   },
   holdJump: (on = true) => { keys['Space'] = !!on; return !!keys['Space']; },
+  // Далекогляд (для тестів)
+  giveSpyglass: () => { assignBlockToSlot(SPYGLASS); return BLOCK_NAMES[SPYGLASS]; },
+  spyInfo: () => ({ spying: !!player.spying, fov: +camera.fov.toFixed(2),
+    held: hotbar[selectedSlot] === SPYGLASS }),
+  holdSpy: (on = true) => { spyHeld = !!on; return spyHeld; },
+  // Повернути погляд господаря на точку (для тестів «Соколиного ока»)
+  lookAt: (x, y, z) => {
+    const dx = x - player.pos.x, dy = y - (player.pos.y + EYE), dz = z - player.pos.z;
+    player.yaw = Math.atan2(-dx, -dz);
+    player.pitch = THREE.MathUtils.clamp(Math.atan2(dy, Math.hypot(dx, dz)),
+      -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
+    return { yaw: +player.yaw.toFixed(3), pitch: +player.pitch.toFixed(3) };
+  },
+  // Вівця на землі за (dx,dz) блоків від гравця (для тестів)
+  sheepAt: (dx = 45, dz = 0) => {
+    const x = Math.floor(player.pos.x) + Math.floor(dx);
+    const z = Math.floor(player.pos.z) + Math.floor(dz);
+    const gy = heightAt(x, z);
+    spawnAnimal('sheep', x + 0.5, gy + 1.01, z + 0.5);
+    const a = animals[animals.length - 1];
+    return { x: a.pos.x, y: a.pos.y + a.height * 0.5, z: a.pos.z };
+  },
   // Паркани та хвіртки (для тестів)
   giveFence: () => { assignBlockToSlot(FENCE); return BLOCK_NAMES[FENCE]; },
   giveGate: () => { assignBlockToSlot(GATE); return BLOCK_NAMES[GATE]; },
