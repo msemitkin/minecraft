@@ -5198,6 +5198,12 @@ function die() {
   cancelBowDraw();
   reelIn();
   releaseGrapple(false);  // мертвий не тримає мотузки
+  // Мертве око не дивиться в лінзу: труба складається одразу, бо
+  // updatePlayer мовчить, доки гравець мертвий, і зум завис би
+  spyHeld = false;
+  player.spying = false;
+  if (camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); }
+  if (spyVignette) spyVignette.style.display = 'none';
   resetMining();
   if (isLocked()) document.exitPointerLock();
   unlockAch('death');
