@@ -2811,6 +2811,19 @@ const Sound = (() => {
       noise({ dur: 0.12, gain: 0.07, type: 'bandpass', freq: 900, q: 1.1 });
       tone({ freq: 880, dur: 0.16, type: 'sine', gain: 0.05, slideTo: 1320 });
     },
+    // Золото з-під веселки: дзвінкий передзвін, що переливається вгору
+    rainbowGold() {
+      tone({ freq: 660, dur: 0.12, type: 'sine', gain: 0.07, slideTo: 880 });
+      setTimeout(() => {
+        if (!enabled) return;
+        tone({ freq: 880, dur: 0.14, type: 'sine', gain: 0.07, slideTo: 1320 });
+      }, 110);
+      setTimeout(() => {
+        if (!enabled) return;
+        tone({ freq: 1320, dur: 0.2, type: 'sine', gain: 0.06, slideTo: 1760 });
+        noise({ dur: 0.1, gain: 0.03, type: 'highpass', freq: 5200, q: 0.8 });
+      }, 230);
+    },
     // Збитий плід опунції: пружний «плюх» зірваного плоду
     fruitPop() {
       tone({ freq: 520, dur: 0.09, type: 'sine', gain: 0.16, slideTo: 300 });
@@ -44529,6 +44542,209 @@ function updateShootingStars(dt) {
   }
 }
 
+// ============================================================
+// Веселка: семибарвна дуга після дощу й золото під її кінцем
+// ============================================================
+// Коли дощ ущухає при високому сонці, небо на протисонячному боці (як у
+// справжньої веселки) розгортає семибарвну дугу — білборд у skyScene, що
+// плавно вдихає і видихає прозорість. Під одним її кінцем на землі жевріє
+// золотий стовп світла: хто добіжить, доки дуга не згасла, — забере жменю
+// золота. Дуга — гостя: у сейв не пишеться, старі сейви цілі. Все
+// процедурне, жодних зовнішніх ассетів.
+const RAINBOW_LIFE = 75;        // секунд життя дуги
+const RAINBOW_FADE = 6;         // секунд вдиху на початку й видиху наприкінці
+const RAINBOW_MIN_RAIN = 18;    // стільки секунд має пролити, щоб стала дуга
+const RAINBOW_SUN = 0.25;       // сонце має стояти бодай так високо
+const RAINBOW_COOLDOWN = 240;   // не частіше за раз на стільки секунд
+const RAINBOW_W = 2400;         // ширина полотна дуги в небесній сцені
+const RAINBOW_C_Y = 460;        // центр полотна: низ дуги трохи під обрієм
+const POT_DIST_MIN = 30;        // золотий стовп: не ближче до гравця
+const POT_DIST_MAX = 70;        // і не далі — щоб устигалося добігти
+const POT_REACH = 2.4;          // підійти впритул — забрати золото
+const POT_GOLD = 3;             // жменя золота з-під веселки
+
+// Семибарвне полотно: концентричні смуги на прозорому канвасі, центр дуги —
+// внизу посередині; зовнішній край червоний, під внутрішнім — біле світіння
+function makeRainbowTexture() {
+  const w = 1024, h = 512;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  const colors = ['#ff3b30', '#ff9500', '#ffd60a', '#34c759', '#32ade6', '#4455dd', '#9966cc'];
+  const outer = 470, band = 17;
+  colors.forEach((c, i) => {
+    ctx.beginPath();
+    ctx.arc(w / 2, h, outer - i * band, Math.PI, Math.PI * 2);
+    ctx.strokeStyle = c;
+    ctx.lineWidth = band + 1;    // +1 — щоб смуги не світили швами
+    ctx.globalAlpha = 0.6;
+    ctx.stroke();
+  });
+  ctx.beginPath();
+  ctx.arc(w / 2, h, outer - colors.length * band - 10, Math.PI, Math.PI * 2);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 24;
+  ctx.globalAlpha = 0.16;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+let rainbowMesh = null, rainbowMat = null;
+function ensureRainbowMesh() {
+  if (rainbowMesh) return;
+  rainbowMat = new THREE.MeshBasicMaterial({
+    map: makeRainbowTexture(), transparent: true, opacity: 0,
+    depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide,
+  });
+  rainbowMesh = new THREE.Mesh(new THREE.PlaneGeometry(RAINBOW_W, RAINBOW_W / 2), rainbowMat);
+  rainbowMesh.visible = false;
+  skyScene.add(rainbowMesh);
+}
+
+// Золотий стовп під кінцем дуги: сяйво-спрайт при землі й м'який промінь угору
+const potGlowTex = makeGlowTexture('rgba(255,240,180,1)', 'rgba(255,200,90,0.5)');
+
+let rainbow = null;            // { t, pulse, pot, potG, beamMat, glowMat, collected, sparkleT }
+let rainbowCooldown = 0;       // пауза між дугами (щоб дощоклик не доїв небо)
+let rainbowRainDur = 0;        // скільки вже пролив поточний дощ
+let rainbowPrevW = weatherState;
+
+function spawnRainbow(minD = POT_DIST_MIN, maxD = POT_DIST_MAX) {
+  if (rainbow) endRainbow();
+  ensureRainbowMesh();
+  // Дуга стає на протисонячному боці — там, куди тікає тінь гравця
+  const sl = Math.hypot(sun.position.x, sun.position.z) || 1;
+  const az = Math.atan2(-sun.position.z / sl, -sun.position.x / sl);
+  const R = 1150;
+  rainbowMesh.position.set(Math.cos(az) * R, RAINBOW_C_Y, Math.sin(az) * R);
+  rainbowMesh.lookAt(0, RAINBOW_C_Y, 0);
+  rainbowMesh.visible = true;
+  rainbowMat.opacity = 0;
+  // Кінець дуги: азимут дуги ± піврозмах, під ним — тверда суха земля
+  const endAz = az + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.25);
+  let pot = null;
+  for (let i = 0; i < 28 && !pot; i++) {
+    const d = minD + Math.random() * (maxD - minD);
+    const a = endAz + (Math.random() - 0.5) * 0.3;
+    const x = Math.floor(player.pos.x + Math.cos(a) * d);
+    const z = Math.floor(player.pos.z + Math.sin(a) * d);
+    const sy = surfaceAt(x, z);
+    // не під водою і не в товщі: над опорою має бути повітря
+    if (sy >= SEA && blockAt(x, sy + 1, z) === AIR) pot = { x, y: sy, z };
+  }
+  let potG = null, beamMat = null, glowMat = null;
+  if (pot) {
+    potG = new THREE.Group();
+    beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffd76a, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.0, 9, 10, 1, true), beamMat);
+    beam.position.y = 4.5;
+    potG.add(beam);
+    glowMat = new THREE.SpriteMaterial({
+      map: potGlowTex, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const glow = new THREE.Sprite(glowMat);
+    glow.scale.set(3.6, 3.6, 1);
+    glow.position.y = 1.1;
+    potG.add(glow);
+    potG.position.set(pot.x + 0.5, pot.y + 1, pot.z + 0.5);
+    scene.add(potG);
+  }
+  rainbow = { t: 0, pulse: 0, sparkleT: 0, pot, potG, beamMat, glowMat, collected: false };
+  if (pot) {
+    const dx = pot.x + 0.5 - player.pos.x, dz = pot.z + 0.5 - player.pos.z;
+    sleepToast(`🌈 Веселка! Під її кінцем жевріє золото: ${compassName(dx, dz)}, ` +
+      `~${Math.round(Math.hypot(dx, dz))} м — устигни, доки сяє`);
+  } else {
+    sleepToast('🌈 Веселка стала кінцем у воду — помилуйся, доки сяє');
+  }
+  unlockAch('rainbow');
+  return rainbow;
+}
+
+function endRainbow() {
+  if (!rainbow) return;
+  if (rainbowMesh) { rainbowMesh.visible = false; rainbowMat.opacity = 0; }
+  if (rainbow.potG) {
+    scene.remove(rainbow.potG);
+    rainbow.beamMat.dispose();
+    rainbow.glowMat.dispose();
+  }
+  rainbow = null;
+  rainbowCooldown = RAINBOW_COOLDOWN;
+}
+
+// Жменя золота з-під веселки: в торбу, скільки влізе, з передзвоном і іскрами
+function collectRainbowPot() {
+  const { pot } = rainbow;
+  rainbow.collected = true;
+  const got = Math.min(POT_GOLD, ORE_MAX.gold - player.gold);
+  if (got > 0) { player.gold += got; updateOreHud(); }
+  sleepToast(got > 0
+    ? `🪙 Золото з-під веселки: +${got} 🟡`
+    : '🪙 Під веселкою сяяло золото, але торба вщерть повна');
+  Sound.rainbowGold();
+  spawnParticles(pot.x + 0.5, pot.y + 1.3, pot.z + 0.5, new THREE.Color(0xffd76a), 26,
+    { radius: 0.6, speed: 3.5, upBias: 2.5, life: 1, size: 0.13, gravity: 5 });
+  unlockAch('rainbowgold');
+  scene.remove(rainbow.potG);
+  rainbow.beamMat.dispose();
+  rainbow.glowMat.dispose();
+  rainbow.potG = null;
+}
+
+function updateRainbow(dt) {
+  if (rainbowCooldown > 0) rainbowCooldown -= dt;
+  // Стеження за небом: дуга народжується в мить, коли дощ ущухає при сонці
+  if (weatherState === 'rain') rainbowRainDur += dt;
+  if (rainbowPrevW === 'rain' && weatherState !== 'rain') {
+    if (weatherState === 'clear' && rainbowRainDur >= RAINBOW_MIN_RAIN &&
+        dayNightSun >= RAINBOW_SUN && !rainbow && rainbowCooldown <= 0) {
+      spawnRainbow();
+    }
+    rainbowRainDur = 0;
+  }
+  rainbowPrevW = weatherState;
+  if (!rainbow) return;
+  rainbow.t += dt;
+  // Повернулась негода — дуга йде у видих достроково
+  if (weatherState !== 'clear' && rainbow.t < RAINBOW_LIFE - RAINBOW_FADE) {
+    rainbow.t = RAINBOW_LIFE - RAINBOW_FADE;
+  }
+  // Прозорість: вдих — рівне сяйво — видих; гасне й коли сонце сідає
+  const bell = Math.min(1, rainbow.t / RAINBOW_FADE, (RAINBOW_LIFE - rainbow.t) / RAINBOW_FADE);
+  const sunK = THREE.MathUtils.clamp((dayNightSun - 0.08) / 0.2, 0, 1);
+  const vis = Math.max(0, bell) * sunK;
+  rainbowMat.opacity = 0.65 * vis;
+  // Золотий стовп пульсує, дихає іскрами й чекає на господаря
+  if (rainbow.potG) {
+    rainbow.pulse += dt * 3;
+    const p = 0.75 + 0.25 * Math.sin(rainbow.pulse);
+    rainbow.beamMat.opacity = 0.3 * p * Math.max(0, bell);
+    rainbow.glowMat.opacity = 0.55 * p * Math.max(0, bell);
+    rainbow.sparkleT -= dt;
+    if (rainbow.sparkleT <= 0) {
+      rainbow.sparkleT = 0.5;
+      spawnParticles(rainbow.pot.x + 0.5, rainbow.pot.y + 1.4, rainbow.pot.z + 0.5,
+        new THREE.Color(0xffe9a0), 2,
+        { radius: 0.5, speed: 0.7, upBias: 1.1, life: 0.9, size: 0.09, gravity: -1.5 });
+    }
+  }
+  if (rainbow.pot && !rainbow.collected && gameActive() && !player.dead) {
+    const dx = player.pos.x - (rainbow.pot.x + 0.5);
+    const dy = player.pos.y - (rainbow.pot.y + 1);
+    const dz = player.pos.z - (rainbow.pot.z + 0.5);
+    if (dx * dx + dy * dy + dz * dz <= POT_REACH * POT_REACH) collectRainbowPot();
+  }
+  if (rainbow.t >= RAINBOW_LIFE || (rainbow.t > RAINBOW_FADE && vis <= 0.02)) endRainbow();
+}
+
 // ===== HUD =====
 const overlay = document.getElementById('overlay');
 const hud = document.getElementById('hud');
@@ -50016,6 +50232,8 @@ const ACHIEVEMENTS = [
   { id: 'farcall',     icon: '🌄', title: 'Чутно за обрієм',      desc: 'Поклик сурмача наздогнав тебе за 48 кроків — румб і відстань підказали дорогу' },
   { id: 'whistleheard', icon: '🐚', title: 'На свист',            desc: 'Слухач почув свисток і збудив мережу — рука гравця вперше сягає двору хоч звідки' },
   { id: 'farwhistle',  icon: '🏔', title: 'Свист через гори',      desc: 'Свисток дістав слухача за 48 кроків — двір слухає, хоч де ти є' },
+  { id: 'rainbow',     icon: '🌈', title: 'Після дощу',          desc: 'Побачити веселку — дощ ущух, і небо стало дугою' },
+  { id: 'rainbowgold', icon: '🪙', title: "Де веселка п'є воду", desc: 'Устигнути під кінець веселки, доки вона сяє, і забрати золото' },
   { id: 'master',      icon: '🏆', title: 'Майстер MineClone',  desc: 'Здобути всі інші досягнення' },
 ];
 const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
@@ -50364,6 +50582,22 @@ window.MCDebug = {
     return s;
   },
   get weather() { return { state: weatherState, intensity: +weatherIntensity.toFixed(2) }; },
+  // Веселка: примусова дуга із золотим кінцем поруч (для тестів і QA)
+  makeRainbow: (dist = 20) => { spawnRainbow(dist, dist + 10); return MCDebug.rainbowInfo; },
+  get rainbowInfo() {
+    if (!rainbow) return { active: false, cooldown: +rainbowCooldown.toFixed(1) };
+    return {
+      active: true, t: +rainbow.t.toFixed(1), opacity: +rainbowMat.opacity.toFixed(2),
+      pot: rainbow.pot ? { ...rainbow.pot, collected: rainbow.collected } : null,
+    };
+  },
+  endRainbow: () => { endRainbow(); rainbowCooldown = 0; return MCDebug.rainbowInfo; },
+  // Стати просто над золотим стовпом (для тестів збирання)
+  gotoPot: () => {
+    if (!rainbow || !rainbow.pot) return null;
+    player.pos.set(rainbow.pot.x + 0.5, rainbow.pot.y + 2.2, rainbow.pot.z + 0.5);
+    return { ...rainbow.pot };
+  },
   // Примусовий удар блискавки (за замовчуванням — за правилами вибору цілі)
   strikeNow: (x, z) => strikeLightning(x, z),
   // Метал на громовідвід у торбу (2 залізо + 1 золото за штуку)
@@ -55077,6 +55311,7 @@ function animate() {
   processChunkQueue();
   updateDayNight(dt);
   updateShootingStars(dt);
+  updateRainbow(dt);
 
   // Підсвічування блока, видобуток і анімація кирки
   const hit = gameActive() ? raycastBlock() : null;
