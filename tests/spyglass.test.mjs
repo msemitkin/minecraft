@@ -8,7 +8,7 @@ const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
 
 test('the spyglass lives in the menu next to the glider, with a name and an icon', () => {
   assert.match(js, /const SPYGLASS = 178;/);
-  assert.match(js, /GRAPPLE, GLIDER, SPYGLASS, LIGHTNING_ROD,/);
+  assert.match(js, /GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, LIGHTNING_ROD,/);
   assert.match(js, /\[SPYGLASS\]: 'Далекогляд',/);
   // ПКМ із трубою в руці нічого не ставить — це річ ока, не блок
   assert.match(js, /if \(hotbar\[selectedSlot\] === SPYGLASS\) return;/);
