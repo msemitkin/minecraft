@@ -18,7 +18,7 @@ test('the fireflies have honest numbers: swarms, life, night, reach, bag, jars',
 });
 
 test('the jar lives in the menu next to the spyglass, with a name and an icon', () => {
-  assert.match(js, /GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, LIGHTNING_ROD,/);
+  assert.match(js, /GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, KITE, LIGHTNING_ROD,/);
   assert.match(js, /\[FIREFLY_JAR\]: 'Слоїк світлячків',/);
   assert.match(js, /if \(id === FIREFLY_JAR\) \{\s*\n\s*\/\/ Процедурна іконка слоїка світлячків/);
 });

@@ -1584,6 +1584,15 @@ const FIREFLY_LIGHT_POOL = 3;   // стільки слоїків світять 
 // ще під час відновлення сейву (решта світлячкового коду — після веселки)
 const fireflySwarms = [];       // живі рої (гості — у сейв не пишуться)
 const fireflyJars = new Map();  // "x,y,z" -> поставлений слоїк-ліхтарик
+const KITE = 180;
+const KITE_MIN_WIND = 0.25;     // слабший подих змія не тримає
+const KITE_GALE = 0.65;         // свіжий вітер (такий дме перед фронтом)
+const KITE_GALE_T = 12;         // секунд у свіжому вітрі — на «Свіжий вітер»
+const KITE_DIST_MIN = 4;        // повідець нитки у слабкий вітер
+const KITE_DIST_MAX = 13;       // повідець нитки у свіжий вітер
+const KITE_LULL_T = 3;          // секунд затишшя, перш ніж змій сідає
+const KITE_FRONT_LEAD = 45;     // за стільки секунд до фронту вітер свіжішає
+const KITE_STRING_SEGS = 12;    // сегментів провислої нитки
 const MASK_SEE_R = 6;          // радіус, з якого нечисть бачить гравця в масці (звично 26)
 const JACK_GUARD_R = 8;         // радіус відлякування нечисті ліхтарем (смолоскип — 7)
 const JACK_BLOOD_GUARD_R = 3.5; // кривавої ночі ліхтар тримає нечисть лише впритул
@@ -1776,6 +1785,7 @@ const BLOCK_NAMES = {
   [GLIDER]: 'Крило',
   [SPYGLASS]: 'Далекогляд',
   [FIREFLY_JAR]: 'Слоїк світлячків',
+  [KITE]: 'Повітряний змій',
   [LIGHTNING_ROD]: 'Громовідвід',
   [FLOWER_POPPY]: 'Мак', [FLOWER_DANDELION]: 'Кульбаба',
   [FLOWER_CORNFLOWER]: 'Волошка',
@@ -1908,7 +1918,7 @@ const ALL_BLOCKS = [
   TNT, COAL, IRON, GOLD, DIAMOND, CACTUS, TORCH, SEEDS, SAPLING, BOW, ROD, BED,
   BUCKET, BOAT, LADDER, DOOR, TRAPDOOR, FENCE, GATE, EGG, SIGN, RAIL, MINECART, CAMPFIRE,
   SNOWBALL, STARBLOCK, TREASURE, BEEHIVE, BONEMEAL, SCARECROW, ANVIL, LEASH,
-  GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
+  GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, KITE, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
   LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, FIRESENSE, WATERSENSE, PAINSENSE, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
   STICKY_PISTON, FAN, SPRINGBOARD, DOUSER, FROSTER, MORTAR, SLUICE, MUSIC_BOX, PORTAL, BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
   SWITCH_RAIL,
@@ -2864,6 +2874,20 @@ const Sound = (() => {
     fireflyJar() {
       tone({ freq: 1180, dur: 0.07, type: 'triangle', gain: 0.06, slideTo: 880 });
       noise({ dur: 0.05, gain: 0.03, type: 'highpass', freq: 3600, q: 1.0 });
+    },
+    // Змій злітає: шурхіт полотна і висхідний посвист вітру в нитці
+    kiteUp() {
+      noise({ dur: 0.25, gain: 0.05, type: 'bandpass', freq: 1400, q: 0.8 });
+      tone({ freq: 520, dur: 0.22, type: 'sine', gain: 0.05, slideTo: 980 });
+      setTimeout(() => {
+        if (!enabled) return;
+        tone({ freq: 980, dur: 0.18, type: 'sine', gain: 0.04, slideTo: 1240 });
+      }, 160);
+    },
+    // Нитка змотується: посвист сідає, полотно шурхає додолу
+    kiteDown() {
+      tone({ freq: 880, dur: 0.2, type: 'sine', gain: 0.045, slideTo: 420 });
+      noise({ dur: 0.18, gain: 0.04, type: 'bandpass', freq: 1100, q: 0.9 });
     },
     // Збитий плід опунції: пружний «плюх» зірваного плоду
     fruitPop() {
@@ -5256,6 +5280,7 @@ function die() {
   cancelBowDraw();
   reelIn();
   releaseGrapple(false);  // мертвий не тримає мотузки
+  reelKite(null);         // мертва рука не тримає нитки — змій сідає мовчки
   // Мертве око не дивиться в лінзу: труба складається одразу, бо
   // updatePlayer мовчить, доки гравець мертвий, і зум завис би
   spyHeld = false;
@@ -41826,6 +41851,10 @@ function placeBlock() {
   // затиснута кнопка наближає обрій (див. updatePlayer)
   if (hotbar[selectedSlot] === SPYGLASS) return;
 
+  // Змій у руці — річ вітру, не блок: ПКМ запускає у відкрите небо
+  // (до raycast — запуск дивиться в небо), ПКМ удруге — змотує нитку
+  if (hotbar[selectedSlot] === KITE) { toggleKite(); return; }
+
   // Слоїк у руці — ловець роїв: рій упритул тече у скло (до raycast, бо рій
   // в'ється в повітрі); нема рою поблизу — слоїк ставиться на землю (нижче)
   if (hotbar[selectedSlot] === FIREFLY_JAR && tryCatchFireflies()) return;
@@ -45118,6 +45147,209 @@ if (savedGame && Array.isArray(savedGame.fireflyJars)) {
   }
 }
 
+// ============================================================
+// Вітер і повітряний змій: перший подих двору, який можна ВІДЧУТИ.
+// Вітер — не сутність, а дихання: два несумірні ритми дають брижі й
+// затишшя, а перед фронтом негоди (тим самим, що чує барометр) подих
+// свіжішає. Змій (меню Tab) — ПКМ під відкритим небом: злітає за вітром
+// на провислій нитці, тягнеться вище і далі, що свіжіший вітер; ПКМ ще
+// раз — змотати. Затишшя, негода, дах над головою чи смерть чесно
+// садять змія. Змій — гість: у сейв не пишеться, старі сейви цілі.
+let windClock = Math.random() * 1000;  // власний час вітру (дихає завжди)
+let windForce = null;                  // дебаг-защіпка: примусова сила вітру
+
+// Сила вітру 0..1: подих двох ритмів, свіжішає перед фронтом негоди
+function currentWind() {
+  if (windForce !== null) return windForce;
+  const breath = 0.5 + 0.3 * Math.sin(windClock * 0.13) +
+    0.2 * Math.sin(windClock * 0.41 + 1.7);
+  let w = 0.12 + 0.55 * breath;                 // ясний день: від затишшя до жвавого
+  if (weatherState !== 'clear') w += 0.25;      // негода жене вітер щосили
+  else if (stormAhead && weatherTimer <= KITE_FRONT_LEAD) w += 0.3; // фронт свіжішає
+  return THREE.MathUtils.clamp(w, 0, 1);
+}
+
+// Куди дме: напрям пливе повільно, як справжній вітер
+function windAngle() {
+  return windClock * 0.015 + Math.sin(windClock * 0.05) * 0.6;
+}
+
+const kite = {
+  state: 'idle',   // 'idle' | 'fly'
+  group: null,     // модель змія в небі
+  line: null,      // провисла нитка до руки
+  pos: new THREE.Vector3(),
+  tail: [],        // бантики хвоста (гойдаються у вітрі)
+  galeT: 0,        // скільки поспіль тримається у свіжому вітрі
+  lullT: 0,        // скільки триває затишшя під змієм
+  clock: 0,
+};
+
+// Модель змія: ромбове вітрило, хрестовина з планок і хвіст із бантиків
+function makeKiteModel() {
+  const g = new THREE.Group();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+    0, 0.55, 0,   -0.38, 0, 0,   0, -0.65, 0,   0.38, 0, 0,
+  ]), 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  geo.computeVertexNormals();
+  const sail = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+    color: 0xd8452c, side: THREE.DoubleSide,
+    emissive: 0x80281a,   // вітрило читається червоним і проти сонця
+  }));
+  g.add(sail);
+  const sparMat = new THREE.MeshLambertMaterial({ color: 0x8a5a28 });
+  const spar = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.2, 0.035), sparMat);
+  spar.position.set(0, -0.05, 0.01);
+  g.add(spar);
+  const cross = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.035, 0.035), sparMat);
+  cross.position.set(0, 0, 0.01);
+  g.add(cross);
+  const tail = [];
+  for (let i = 0; i < 4; i++) {
+    const bow = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.18, 0.1),
+      new THREE.MeshLambertMaterial({
+        color: i % 2 ? 0xf2c14e : 0xe8e4d8, side: THREE.DoubleSide,
+        emissive: i % 2 ? 0x6b5420 : 0x5e5a50,  // бантики видно у високому небі
+      }));
+    g.add(bow);
+    tail.push(bow);
+  }
+  return { group: g, tail };
+}
+
+// ПКМ зі змієм: запустити у відкрите небо чи змотати нитку
+function toggleKite() {
+  if (player.dead) return;
+  if (kite.state === 'fly') { reelKite('Нитка змотана — змій знову в руках'); return; }
+  if (weatherState !== 'clear') {
+    flashItemName('У негоду змія не запускають — нитка мокне, небо гримить');
+    return;
+  }
+  if (!skyIsOpenAbove()) {
+    flashItemName('Під дахом змію тісно — вийди під відкрите небо');
+    return;
+  }
+  const w = currentWind();
+  if (w < KITE_MIN_WIND) {
+    flashItemName('Затишшя — змій лежить на руках. Почекай свіжого подиху');
+    return;
+  }
+  const m = makeKiteModel();
+  kite.group = m.group;
+  kite.tail = m.tail;
+  const a = windAngle();
+  kite.pos.set(player.pos.x + Math.cos(a) * 1.5, player.pos.y + 2,
+    player.pos.z + Math.sin(a) * 1.5);
+  kite.group.position.copy(kite.pos);
+  scene.add(kite.group);
+  kite.state = 'fly';
+  kite.galeT = 0;
+  kite.lullT = 0;
+  Sound.kiteUp();
+  unlockAch('kiteup');
+  flashItemName('🪁 Змій у небі! Вітер веде — тримай нитку');
+}
+
+// Змотати нитку: прибрати змія з неба (повідомлення — чому сів)
+function reelKite(msg) {
+  if (kite.state === 'idle') return;
+  kite.state = 'idle';
+  if (kite.group) {
+    scene.remove(kite.group);
+    kite.group.traverse((o) => {
+      if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); }
+    });
+    kite.group = null;
+  }
+  if (kite.line) {
+    scene.remove(kite.line);
+    kite.line.geometry.dispose();
+    kite.line.material.dispose();
+    kite.line = null;
+  }
+  kite.tail = [];
+  Sound.kiteDown();
+  if (msg) flashItemName(msg);
+}
+
+const _kiteTarget = new THREE.Vector3();
+function updateKite(dt) {
+  windClock += dt;   // вітер дихає завжди, навіть коли змій у торбі
+  if (kite.state !== 'fly') return;
+  // Мертва рука не тримає нитки; схований змій — змотаний змій
+  if (player.dead || hotbar[selectedSlot] !== KITE) { reelKite(null); return; }
+  if (weatherState !== 'clear') { reelKite('Негода жене змія додому'); return; }
+  if (!skyIsOpenAbove()) { reelKite('Дах урвав небо — нитка змотана'); return; }
+  const w = currentWind();
+  // Затишшя: кілька секунд без вітру — і змій чесно сідає
+  if (w < KITE_MIN_WIND) {
+    kite.lullT += dt;
+    if (kite.lullT >= KITE_LULL_T) { reelKite('Вітер стих — змій сів'); return; }
+  } else {
+    kite.lullT = 0;
+  }
+  kite.clock += dt;
+  // Ціль: за вітром і вгору — що свіжіший подих, то далі й вище
+  const a = windAngle();
+  const lift = THREE.MathUtils.clamp((w - KITE_MIN_WIND) / (1 - KITE_MIN_WIND), 0, 1);
+  const dist = KITE_DIST_MIN + (KITE_DIST_MAX - KITE_DIST_MIN) * lift;
+  const height = 3.5 + 9 * lift;
+  _kiteTarget.set(
+    player.pos.x + Math.cos(a) * dist +
+      Math.sin(kite.clock * 1.3) * (0.4 + w * 1.2),
+    player.pos.y + 1.2 + height + Math.sin(kite.clock * 0.9 + 2) * (0.3 + w),
+    player.pos.z + Math.sin(a) * dist +
+      Math.cos(kite.clock * 1.1 + 1) * (0.4 + w * 1.2));
+  // Плавне тяжіння до цілі: нитка пружна, а не телепорт
+  const k = 1 - Math.exp(-2.2 * dt);
+  kite.pos.lerp(_kiteTarget, k);
+  kite.group.position.copy(kite.pos);
+  // Вітрило дивиться на руку з ниткою і похитується у вітрі
+  kite.group.lookAt(player.pos.x, player.pos.y + 1.15, player.pos.z);
+  kite.group.rotateZ(Math.sin(kite.clock * 1.7) * 0.18 * (0.5 + w));
+  // Хвіст: бантики в'ються за вітрилом хвилею
+  for (let i = 0; i < kite.tail.length; i++) {
+    const b = kite.tail[i];
+    const t = (i + 1) * 0.28;
+    b.position.set(
+      Math.sin(kite.clock * 2.1 + i * 1.1) * 0.12 * (0.5 + w),
+      -0.65 - t,
+      0.05 + Math.cos(kite.clock * 1.9 + i * 0.9) * 0.1);
+    b.rotation.z = Math.sin(kite.clock * 2.4 + i) * 0.5;
+  }
+  // Провисла нитка від руки до вітрила (як мотузка гака, лише легша)
+  if (!kite.line) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position',
+      new THREE.BufferAttribute(new Float32Array((KITE_STRING_SEGS + 1) * 3), 3));
+    kite.line = new THREE.Line(geo,
+      new THREE.LineBasicMaterial({ color: 0xe8e4d8 }));
+    kite.line.frustumCulled = false;
+    scene.add(kite.line);
+  }
+  const pos = kite.line.geometry.attributes.position;
+  const ox = player.pos.x, oy = player.pos.y + 1.15, oz = player.pos.z;
+  const sag = Math.min(1.1, dist * 0.07 + 0.15) * (1.2 - lift * 0.7);
+  for (let i = 0; i <= KITE_STRING_SEGS; i++) {
+    const t = i / KITE_STRING_SEGS;
+    pos.setXYZ(i,
+      ox + (kite.pos.x - ox) * t,
+      oy + (kite.pos.y - oy) * t - Math.sin(t * Math.PI) * sag,
+      oz + (kite.pos.z - oz) * t);
+  }
+  pos.needsUpdate = true;
+  // Свіжий вітер: протримати змія в ньому — досягнення
+  if (w >= KITE_GALE) {
+    kite.galeT += dt;
+    if (kite.galeT >= KITE_GALE_T) unlockAch('kitegale');
+  } else {
+    kite.galeT = 0;
+  }
+}
+
 // ===== HUD =====
 const overlay = document.getElementById('overlay');
 const hud = document.getElementById('hud');
@@ -47683,6 +47915,36 @@ function drawBlockIcon(canvas, id) {
     ctx.fillRect(6, 11, 1, 1);
     ctx.fillStyle = '#f4ffd0';                 // найяскравіший вогник
     ctx.fillRect(7, 7, 1, 1);
+    return;
+  }
+  if (id === KITE) {
+    // Процедурна іконка повітряного змія: ромбове вітрило з хрестовиною,
+    // хвіст із бантиків і нитка до кутка
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.fillStyle = '#a83420';                 // тінь вітрила
+    ctx.fillRect(7, 1, 2, 1);
+    ctx.fillRect(5, 2, 6, 1);
+    ctx.fillRect(4, 3, 8, 2);
+    ctx.fillRect(5, 5, 6, 1);
+    ctx.fillRect(6, 6, 4, 1);
+    ctx.fillRect(7, 7, 2, 1);
+    ctx.fillStyle = '#d8452c';                 // вітрило на сонці
+    ctx.fillRect(7, 1, 1, 1);
+    ctx.fillRect(5, 2, 3, 1);
+    ctx.fillRect(4, 3, 4, 2);
+    ctx.fillRect(5, 5, 3, 1);
+    ctx.fillRect(6, 6, 2, 1);
+    ctx.fillStyle = '#8a5a28';                 // хрестовина з планок
+    ctx.fillRect(7, 1, 1, 7);
+    ctx.fillRect(4, 3, 8, 1);
+    ctx.fillStyle = '#f2c14e';                 // бантики хвоста
+    ctx.fillRect(8, 9, 2, 1);
+    ctx.fillRect(10, 11, 2, 1);
+    ctx.fillStyle = '#e8e4d8';                 // нитка в руку
+    ctx.fillRect(9, 10, 1, 1);
+    ctx.fillRect(11, 12, 1, 1);
+    ctx.fillRect(12, 13, 1, 2);
     return;
   }
   if (id === COLLECTOR) {
@@ -50631,6 +50893,8 @@ const ACHIEVEMENTS = [
   { id: 'rainbowgold', icon: '🪙', title: "Де веселка п'є воду", desc: 'Устигнути під кінець веселки, доки вона сяє, і забрати золото' },
   { id: 'firefly',     icon: '✨', title: 'Нічні вогники',       desc: 'Побачити рій світлячків теплої ясної ночі' },
   { id: 'fireflyjar',  icon: '🫙', title: 'Живий ліхтарик',      desc: 'Спіймати рій світлячків у слоїк — перше живе світло двору' },
+  { id: 'kiteup',      icon: '🪁', title: 'На нитці неба',       desc: 'Запустити повітряного змія у відкрите небо' },
+  { id: 'kitegale',    icon: '🌬️', title: 'Свіжий вітер',        desc: 'Протримати змія у свіжому вітрі — такий дме перед самим фронтом, спитай барометр' },
   { id: 'master',      icon: '🏆', title: 'Майстер MineClone',  desc: 'Здобути всі інші досягнення' },
 ];
 const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
@@ -51019,6 +51283,31 @@ window.MCDebug = {
       jars: [...fireflyJars.values()].map((j) => ({
         x: j.x, y: j.y, z: j.z, glow: +j.glowMat.opacity.toFixed(2),
       })),
+    };
+  },
+  // Вітер і змій: змій у руку, запуск/змотування, примусова сила вітру
+  giveKite: () => { assignBlockToSlot(KITE); return BLOCK_NAMES[KITE]; },
+  toggleKite: () => { toggleKite(); return MCDebug.kiteInfo; },
+  setWind: (v = null) => {
+    windForce = v === null ? null : THREE.MathUtils.clamp(+v, 0, 1);
+    return MCDebug.windInfo;
+  },
+  get windInfo() {
+    return {
+      wind: +currentWind().toFixed(2), forced: windForce !== null,
+      angle: +windAngle().toFixed(2),
+      freshening: weatherState === 'clear' && stormAhead &&
+        weatherTimer <= KITE_FRONT_LEAD,
+    };
+  },
+  get kiteInfo() {
+    return {
+      flying: kite.state === 'fly', wind: +currentWind().toFixed(2),
+      pos: kite.state === 'fly'
+        ? { x: +kite.pos.x.toFixed(1), y: +kite.pos.y.toFixed(1), z: +kite.pos.z.toFixed(1) }
+        : null,
+      height: kite.state === 'fly' ? +(kite.pos.y - player.pos.y).toFixed(1) : 0,
+      galeT: +kite.galeT.toFixed(1), lullT: +kite.lullT.toFixed(1),
     };
   },
   // Стати просто над золотим стовпом (для тестів збирання)
@@ -55742,6 +56031,7 @@ function animate() {
   updateShootingStars(dt);
   updateRainbow(dt);
   updateFireflies(dt);
+  updateKite(dt);
 
   // Підсвічування блока, видобуток і анімація кирки
   const hit = gameActive() ? raycastBlock() : null;
