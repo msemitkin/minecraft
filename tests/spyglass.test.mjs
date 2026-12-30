@@ -8,7 +8,7 @@ const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
 
 test('the spyglass lives in the menu next to the glider, with a name and an icon', () => {
   assert.match(js, /const SPYGLASS = 178;/);
-  assert.match(js, /GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, LIGHTNING_ROD,/);
+  assert.match(js, /GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, KITE, LIGHTNING_ROD,/);
   assert.match(js, /\[SPYGLASS\]: 'Далекогляд',/);
   // ПКМ із трубою в руці нічого не ставить — це річ ока, не блок
   assert.match(js, /if \(hotbar\[selectedSlot\] === SPYGLASS\) return;/);
@@ -65,7 +65,7 @@ test('two achievements: the first look and a beast forty blocks away', () => {
 test('the dead eye does not look through the lens: die() folds the tube at once', () => {
   // updatePlayer мовчить, доки гравець мертвий — die() складає трубу сам
   assert.match(js,
-    /releaseGrapple\(false\);\s*\/\/ мертвий не тримає мотузки\s*\n(\s*\/\/[^\n]*\n)*\s*spyHeld = false;\s*\n\s*player\.spying = false;\s*\n\s*if \(camera\.fov !== BASE_FOV\) \{ camera\.fov = BASE_FOV; camera\.updateProjectionMatrix\(\); \}\s*\n\s*if \(spyVignette\) spyVignette\.style\.display = 'none';/);
+    /releaseGrapple\(false\);\s*\/\/ мертвий не тримає мотузки\s*\n(\s*(\/\/|reelKite)[^\n]*\n)*\s*spyHeld = false;\s*\n\s*player\.spying = false;\s*\n\s*if \(camera\.fov !== BASE_FOV\) \{ camera\.fov = BASE_FOV; camera\.updateProjectionMatrix\(\); \}\s*\n\s*if \(spyVignette\) spyVignette\.style\.display = 'none';/);
 });
 
 test('the brass whispers: an opening sound of tube and glass', () => {
