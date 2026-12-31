@@ -45350,6 +45350,206 @@ function updateKite(dt) {
   }
 }
 
+// ============================================================
+// Сліди: земля вперше пам'ятає кроки
+// ============================================================
+// Досі світ жив лише теперішньою миттю: хто пройшов двором — того й слід
+// прохолов, щойно він зник з очей. Тепер м'який ґрунт (трава, земля, пісок,
+// гравій, сніг) тримає відбитки: гравець, звірина й нічна нечисть лишають
+// по собі ланцюжок слідів, який поволі затягується, мов рана землі.
+// Нове дієслово — читати сліди. Свіжий ланцюжок дикого звіра веде до нього
+// самого ще до того, як його побачиш; а вранці подвір'я розповідає, хто
+// топтав його поночі: слід нечисті важчий і тримається довше за ніч.
+// Сліди — не предмет і не сутність, а пам'ять землі: у сейв не пишуться,
+// старі сейви цілі. Нуль зовнішніх ассетів: відбиток — приплюснутий
+// кружечок (CircleGeometry) в одному InstancedMesh на весь світ.
+const FOOT_MAX = 192;            // стеля відбитків у світі (кільцевий буфер)
+const FOOT_TTL_BEAST = 120;      // час життя сліду гравця і звіра, с
+const FOOT_TTL_MOB = 300;        // слід нечисті важчий — тримається довше ночі
+const FOOT_FADE = 14;            // останні секунди слід затягується (всихає)
+const FOOT_READ_R = 1.3;         // з якої відстані слід читається під ногами
+const FOOT_TRACK_NEED = 6;       // стільки свіжих відбитків ведуть до звіра
+const FOOT_TRACK_FIND = 3.0;     // підійти до звіра ближче — вистежив
+const FOOT_SOFT = new Set([GRASS, DIRT, SAND, GRAVEL, SNOW]); // м'який ґрунт
+const FOOT_COLORS = {
+  player: new THREE.Color(0x4a3626), // темна земля з-під чобота
+  beast:  new THREE.Color(0x5a452e), // тепла брунатна ратичка/лапа
+  mob:    new THREE.Color(0x33402a), // холодний олив'яний крок нечисті
+};
+
+const footprints = [];
+let footHead = 0;                 // наступна клітинка кільцевого буфера
+for (let i = 0; i < FOOT_MAX; i++) {
+  footprints.push({
+    live: false, x: 0, y: 0, z: 0, yaw: 0, sx: 1, sz: 1,
+    age: 0, ttl: 1, kind: 'beast', owner: null, night: false, read: false,
+  });
+}
+
+const footGeo = new THREE.CircleGeometry(0.5, 10).rotateX(-Math.PI / 2);
+const footMat = new THREE.MeshBasicMaterial({
+  transparent: true, opacity: 0.42, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+});
+const footMesh = new THREE.InstancedMesh(footGeo, footMat, FOOT_MAX);
+footMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+footMesh.frustumCulled = false;
+{
+  const hide = new THREE.Matrix4().makeScale(0, 0, 0);
+  const white = new THREE.Color(1, 1, 1);
+  for (let i = 0; i < FOOT_MAX; i++) {
+    footMesh.setMatrixAt(i, hide);
+    footMesh.setColorAt(i, white);
+  }
+}
+scene.add(footMesh);
+
+const _footM = new THREE.Matrix4();
+const _footQ = new THREE.Quaternion();
+const _footP = new THREE.Vector3();
+const _footS = new THREE.Vector3();
+const _footUp = new THREE.Vector3(0, 1, 0);
+const _footC = new THREE.Color();
+
+// Вписати матрицю відбитка i у меш (k — масштаб всихання, 1 — свіжий)
+function footCompose(i, k) {
+  const p = footprints[i];
+  _footQ.setFromAxisAngle(_footUp, p.yaw);
+  _footP.set(p.x, p.y, p.z);
+  _footS.set(p.sx * k, 1, p.sz * k);
+  _footM.compose(_footP, _footQ, _footS);
+  footMesh.setMatrixAt(i, _footM);
+}
+
+// Штампує один відбиток. Чесний ґрунт: лише на м'якому блоці й не у воді.
+// yaw — напрям руху, side — ±1 (ліва/права нога від осі ходи).
+function footStamp(x, feetY, z, yaw, side, gap, kind, owner, sx, sz, night) {
+  const px = x + Math.cos(yaw) * gap * side;
+  const pz = z - Math.sin(yaw) * gap * side;
+  const by = Math.floor(feetY - 0.1);
+  const under = blockAt(Math.floor(px), by, Math.floor(pz));
+  if (!FOOT_SOFT.has(under)) return false;      // камінь не пам'ятає кроків
+  if (isFluid(blockAt(Math.floor(px), by + 1, Math.floor(pz)))) return false;
+  const i = footHead;
+  footHead = (footHead + 1) % FOOT_MAX;
+  const p = footprints[i];
+  p.live = true; p.x = px; p.y = by + 1.013; p.z = pz; p.yaw = yaw;
+  p.sx = sx; p.sz = sz; p.age = 0;
+  p.ttl = kind === 'mob' ? FOOT_TTL_MOB : FOOT_TTL_BEAST;
+  p.kind = kind; p.owner = owner; p.night = night; p.read = false;
+  _footC.copy(FOOT_COLORS[kind]).multiplyScalar(0.9 + ((i * 7) % 5) * 0.05);
+  footMesh.setColorAt(i, _footC);
+  if (footMesh.instanceColor) footMesh.instanceColor.needsUpdate = true;
+  footCompose(i, 1);
+  footMesh.instanceMatrix.needsUpdate = true;
+  return true;
+}
+
+// Крокомір сутності: накопичує пройдений шлях і що крок штампує відбиток,
+// чергуючи ліву/праву ногу. Телепорт (стрибок анкера задалеко) не слідить.
+function footWalk(e, kind, stride, gap, sx, sz, owner) {
+  if (e._fpX === undefined || e._fpX === null) {
+    e._fpX = e.pos.x; e._fpZ = e.pos.z; e._fpSide = 1;
+    return;
+  }
+  const dx = e.pos.x - e._fpX, dz = e.pos.z - e._fpZ;
+  const d2 = dx * dx + dz * dz;
+  if (d2 < stride * stride) return;
+  if (d2 > 36) {                       // телепорт/варп — слід не тягнеться
+    e._fpX = e.pos.x; e._fpZ = e.pos.z;
+    return;
+  }
+  const yaw = Math.atan2(dx, dz);
+  const night = dayNightSun <= -0.05;
+  footStamp(e.pos.x, e.pos.y, e.pos.z, yaw, e._fpSide, gap, kind, owner, sx, sz, night);
+  e._fpX = e.pos.x; e._fpZ = e.pos.z; e._fpSide = -e._fpSide;
+}
+
+// Дикий звір, якого має сенс вистежувати (не приручений, не гість двору)
+function footTrackable(a) {
+  return !a.tamed && a.type !== 'trader' && a.type !== 'villager' &&
+         a.type !== 'golem';
+}
+
+let footTrackOwner = null;   // чий ланцюжок слідів зараз читає гравець
+let footTrackCount = 0;      // скільки свіжих відбитків цього звіра прочитано
+let footNightRead = false;   // чи прочитано вдень нічний слід нечисті (дебаг)
+
+function updateFootprints(dt) {
+  // Старіння: слід живе, потім затягується (всихає) і зникає
+  let dirty = false;
+  for (let i = 0; i < FOOT_MAX; i++) {
+    const p = footprints[i];
+    if (!p.live) continue;
+    p.age += dt;
+    if (p.age >= p.ttl) {
+      p.live = false; p.owner = null;
+      _footM.makeScale(0, 0, 0);
+      footMesh.setMatrixAt(i, _footM);
+      dirty = true;
+    } else if (p.age > p.ttl - FOOT_FADE) {
+      footCompose(i, (p.ttl - p.age) / FOOT_FADE);
+      dirty = true;
+    }
+  }
+  if (dirty) footMesh.instanceMatrix.needsUpdate = true;
+
+  // Гравець слідить сам, коли йде землею (не летить, не верхи, не мертвий)
+  if (!player.dead && !player.flying && !ridingHorse && player.onGround) {
+    footWalk(player, 'player', 0.85, 0.14, 0.14, 0.22, null);
+  } else {
+    player._fpX = null;      // відрив від землі рве ланцюжок кроків
+  }
+
+  // Звірина: і дика, і своя — чотири лапи теж тиснуть на землю
+  for (const a of animals) {
+    if (!a.onGround) { a._fpX = null; continue; }
+    const k = Math.min(1.6, a.halfW / 0.3);
+    footWalk(a, 'beast', 0.5 + a.halfW, a.halfW * 0.55, 0.09 * k, 0.13 * k,
+      footTrackable(a) ? a : null);
+  }
+
+  // Нечисть: важкий крок, слід тримається довше за ніч
+  for (const m of mobs) {
+    if (!m.onGround) { m._fpX = null; continue; }
+    const k = Math.min(1.8, m.halfW / 0.3);
+    footWalk(m, 'mob', 0.8, m.halfW * 0.5, 0.12 * k, 0.18 * k, null);
+  }
+
+  // Читання слідів під ногами: свіжий ланцюжок дикого звіра веде до нього,
+  // а нічний слід нечисті вдень розповідає про нічного гостя
+  if (player.dead) return;
+  const day = dayNightSun > 0.05;
+  for (let i = 0; i < FOOT_MAX; i++) {
+    const p = footprints[i];
+    if (!p.live) continue;
+    const dx = p.x - player.pos.x, dz = p.z - player.pos.z;
+    if (dx * dx + dz * dz > FOOT_READ_R * FOOT_READ_R) continue;
+    if (Math.abs(p.y - player.pos.y) > 1.6) continue;
+    if (p.kind === 'mob' && p.night && day) {
+      footNightRead = true;
+      unlockAch('nightreader');
+    }
+    if (p.kind === 'beast' && p.owner && !p.read) {
+      p.read = true;
+      if (p.owner.health > 0 && footTrackable(p.owner)) {
+        if (footTrackOwner === p.owner) footTrackCount++;
+        else { footTrackOwner = p.owner; footTrackCount = 1; }
+      }
+    }
+  }
+  // Вистежив: прочитав досить свіжих відбитків і підійшов до самого звіра
+  if (footTrackOwner) {
+    if (footTrackOwner.health <= 0 || !footTrackable(footTrackOwner) ||
+        !animals.includes(footTrackOwner)) {
+      footTrackOwner = null; footTrackCount = 0;
+    } else if (footTrackCount >= FOOT_TRACK_NEED &&
+               footTrackOwner.pos.distanceTo(player.pos) <= FOOT_TRACK_FIND) {
+      unlockAch('tracker');
+    }
+  }
+}
+
 // ===== HUD =====
 const overlay = document.getElementById('overlay');
 const hud = document.getElementById('hud');
@@ -50895,6 +51095,8 @@ const ACHIEVEMENTS = [
   { id: 'fireflyjar',  icon: '🫙', title: 'Живий ліхтарик',      desc: 'Спіймати рій світлячків у слоїк — перше живе світло двору' },
   { id: 'kiteup',      icon: '🪁', title: 'На нитці неба',       desc: 'Запустити повітряного змія у відкрите небо' },
   { id: 'kitegale',    icon: '🌬️', title: 'Свіжий вітер',        desc: 'Протримати змія у свіжому вітрі — такий дме перед самим фронтом, спитай барометр' },
+  { id: 'tracker',     icon: '👣', title: 'Слідопит',            desc: 'Пройти свіжим слідом дикого звіра шість відбитків поспіль і знайти його самого' },
+  { id: 'nightreader', icon: '🕯️', title: 'Читач ночі',          desc: 'Прочитати вдень слід нечисті, що топтала двір поночі' },
   { id: 'master',      icon: '🏆', title: 'Майстер MineClone',  desc: 'Здобути всі інші досягнення' },
 ];
 const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
@@ -51299,6 +51501,57 @@ window.MCDebug = {
       freshening: weatherState === 'clear' && stormAhead &&
         weatherTimer <= KITE_FRONT_LEAD,
     };
+  },
+  // Сліди: стан, штамп для QA і скидання
+  get footInfo() {
+    const live = footprints.filter((p) => p.live);
+    const by = { player: 0, beast: 0, mob: 0 };
+    for (const p of live) by[p.kind]++;
+    return {
+      count: live.length, ...by,
+      nightMobPrints: live.filter((p) => p.kind === 'mob' && p.night).length,
+      tracker: { count: footTrackCount, type: footTrackOwner?.type || null },
+      nightRead: footNightRead,
+    };
+  },
+  // Синтетичний відбиток біля гравця (для QA): kind player|beast|mob,
+  // night — чи вважати слід нічним; dx/dz — зсув від гравця
+  stampPrint: (kind = 'mob', { night = true, dx = 0.4, dz = 0, owner = null } = {}) => {
+    const ok = footStamp(player.pos.x + dx, player.pos.y, player.pos.z + dz,
+      0, 1, 0, kind, owner, 0.14, 0.22, night);
+    return { ok, ...MCDebug.footInfo };
+  },
+  // Наштампувати біля гравця слід найближчого дикого звіра (для QA
+  // вистежування): n відбитків уздовж осі X від ніг гравця
+  fakeTrail: (n = FOOT_TRACK_NEED) => {
+    let best = null, bd = Infinity;
+    for (const a of animals) {
+      if (!footTrackable(a)) continue;
+      const d = a.pos.distanceTo(player.pos);
+      if (d < bd) { bd = d; best = a; }
+    }
+    if (!best) return null;
+    let stamped = 0;
+    for (let i = 0; i < n; i++) {
+      if (footStamp(player.pos.x + 0.2 * i, player.pos.y, player.pos.z,
+        0, 1, 0, 'beast', best, 0.09, 0.13, false)) stamped++;
+    }
+    return { type: best.type, dist: +bd.toFixed(1), stamped, ...MCDebug.footInfo };
+  },
+  // Прискорити старіння слідів на s секунд (для тестів всихання)
+  agePrints: (s = 60) => {
+    for (const p of footprints) if (p.live) p.age += s;
+    return MCDebug.footInfo;
+  },
+  clearFootprints: () => {
+    _footM.makeScale(0, 0, 0);
+    for (let i = 0; i < FOOT_MAX; i++) {
+      footprints[i].live = false; footprints[i].owner = null;
+      footMesh.setMatrixAt(i, _footM);
+    }
+    footMesh.instanceMatrix.needsUpdate = true;
+    footTrackOwner = null; footTrackCount = 0;
+    return MCDebug.footInfo;
   },
   get kiteInfo() {
     return {
@@ -56032,6 +56285,7 @@ function animate() {
   updateRainbow(dt);
   updateFireflies(dt);
   updateKite(dt);
+  updateFootprints(dt);
 
   // Підсвічування блока, видобуток і анімація кирки
   const hit = gameActive() ? raycastBlock() : null;
