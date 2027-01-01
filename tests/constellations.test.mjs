@@ -67,7 +67,8 @@ test('the debug API serves QA: constInfo, aimConst, setTime, reset', () => {
   assert.match(js, /get constInfo\(\) \{/);
   assert.match(js, /aimConst: \(id\) => \{/);
   assert.match(js, /player\.yaw = Math\.atan2\(-w\.x, -w\.z\);/);
-  assert.match(js, /setTime: \(t\) => \{\s*\n\s*timeOfDay = \(\(Number\(t\) % DAY_LENGTH\) \+ DAY_LENGTH\) % DAY_LENGTH;/);
+  assert.match(js, /setTime: \(t\) => \{ timeOfDay = \(\(t % DAY_LENGTH\) \+ DAY_LENGTH\) % DAY_LENGTH; \}/);
+  assert.equal((js.match(/setTime: \(t\) =>/g) || []).length, 1); // без двійників
   assert.match(js, /resetConstellations: \(\) => \{ constRead\.clear\(\); saveConstellations\(\); return constRead\.size; \}/);
 });
 

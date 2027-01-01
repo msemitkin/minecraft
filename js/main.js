@@ -51566,10 +51566,6 @@ window.MCDebug = {
     player.pitch = Math.asin(THREE.MathUtils.clamp(w.y, -1, 1));
     return { el: +THREE.MathUtils.radToDeg(player.pitch).toFixed(1) };
   },
-  setTime: (t) => {
-    timeOfDay = ((Number(t) % DAY_LENGTH) + DAY_LENGTH) % DAY_LENGTH;
-    return timeOfDay;
-  },
   resetConstellations: () => { constRead.clear(); saveConstellations(); return constRead.size; },
   get bloodInfo() {
     return { bloodNight, nightNo, sinceBlood, bloodK: +bloodK.toFixed(2),
