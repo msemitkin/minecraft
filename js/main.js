@@ -2870,6 +2870,19 @@ const Sound = (() => {
         noise({ dur: 0.12, gain: 0.025, type: 'highpass', freq: 4800, q: 0.8 });
       }, 90);
     },
+    // Сузір'я проступає: скляний передзвін, що сходить, мов зорі шикуються
+    constellation() {
+      tone({ freq: 660, dur: 0.12, type: 'sine', gain: 0.05, slideTo: 880 });
+      setTimeout(() => {
+        if (!enabled) return;
+        tone({ freq: 880, dur: 0.14, type: 'sine', gain: 0.05, slideTo: 1320 });
+      }, 120);
+      setTimeout(() => {
+        if (!enabled) return;
+        tone({ freq: 1320, dur: 0.22, type: 'sine', gain: 0.045, slideTo: 1760 });
+        noise({ dur: 0.12, gain: 0.02, type: 'highpass', freq: 5200, q: 0.8 });
+      }, 260);
+    },
     // Слоїк торкнувся землі чи торби: короткий скляний дзенькіт
     fireflyJar() {
       tone({ freq: 1180, dur: 0.07, type: 'triangle', gain: 0.06, slideTo: 880 });
@@ -44632,6 +44645,154 @@ function updateShootingStars(dt) {
 }
 
 // ============================================================
+// Сузір'я: нічне небо вперше можна ЧИТАТИ
+// ============================================================
+// Серед випадкових зір горять шість вигаданих сузір'їв — яскравіші цятки,
+// що сходять і заходять разом із небосхилом. Наведи далекогляд на таке
+// скупчення ясної ночі й затримай погляд — лінії самі проступлять між
+// зорями, і сузір'я назве своє ім'я. Прочитане небо пам'ятає гравець, а не
+// світ: атлас живе поруч із досягненнями (localStorage), сейви цілі.
+// Все процедурне: зорі — ті самі цятки, лінії — LineSegments, нуль ассетів.
+const CONST_READ_TIME = 2.2;            // секунд погляду, щоб сузір'я проступило
+const CONST_AIM_COS = Math.cos(0.16);   // конус прицілу лінзи (~9°)
+const CONST_NIGHT = 0.5;                // нічне небо має розгорітися бодай так
+const CONST_SCALE = 130;                // розмах візерунка на небесній сфері
+const CONST_KEY = 'mineclone:constellations';
+
+// Візерунки: u/v — площина неба (v угору), links — пари індексів зір.
+// Азимут/висота — місце на небі ОПІВНОЧІ; далі візерунок їде з небосхилом.
+const CONSTELLATIONS = [
+  { id: 'plough', name: 'Плуг', icon: '🌾', az: 0, el: 52,
+    stars: [[-1.5, 0.5], [-0.8, 0.45], [-0.1, 0.3], [0.6, 0.15], [0.75, -0.55], [1.5, -0.65], [1.35, 0.1]],
+    links: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
+  { id: 'crane', name: 'Журавель', icon: '🕊️', az: 60, el: 44,
+    stars: [[-1.6, -0.8], [-0.9, -0.35], [-0.2, 0.05], [0.5, 0.5], [1.2, 1.0], [0.1, 0.9], [0.9, -0.3]],
+    links: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [2, 6]] },
+  { id: 'kite', name: 'Змій', icon: '🪁', az: 120, el: 50,
+    stars: [[0, 1.1], [-0.7, 0.3], [0.7, 0.3], [0, -0.4], [-0.4, -1.0], [0.3, -1.5]],
+    links: [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [4, 5]] },
+  { id: 'boat', name: 'Човен', icon: '🛶', az: 180, el: 40,
+    stars: [[-1.4, 0.1], [-0.7, -0.4], [0, -0.55], [0.7, -0.4], [1.4, 0.1], [0, 0.9]],
+    links: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5]] },
+  { id: 'wolf', name: 'Вовк', icon: '🐺', az: 240, el: 46,
+    stars: [[-1.6, -0.3], [-0.9, 0.1], [-0.2, -0.15], [0.5, 0.2], [1.2, 0.7], [1.5, 1.2], [0.9, -0.6]],
+    links: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [3, 6]] },
+  { id: 'crown', name: 'Корона', icon: '👑', az: 300, el: 55,
+    stars: [[-1.2, -0.2], [-0.6, 0.35], [0, 0.6], [0.6, 0.35], [1.2, -0.2], [0, 1.3]],
+    links: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5]] },
+];
+const CONST_BY_ID = Object.fromEntries(CONSTELLATIONS.map((c) => [c.id, c]));
+
+// Прочитані сузір'я — атлас гравця поруч із досягненнями, не в сейві світу
+const constRead = new Set();
+try {
+  const raw = JSON.parse(localStorage.getItem(CONST_KEY) || '[]');
+  if (Array.isArray(raw)) raw.forEach((id) => { if (CONST_BY_ID[id]) constRead.add(id); });
+} catch (e) { /* перший запуск — порожній атлас */ }
+function saveConstellations() {
+  try { localStorage.setItem(CONST_KEY, JSON.stringify([...constRead])); } catch (e) { /* ignore */ }
+}
+
+// Побудова: яскраві зорі всіх сузір'їв — один Points у starGroup (обертається
+// разом із небом), лінії кожного сузір'я — свій LineSegments із власною
+// прозорістю. Локальні координати рахуються з місця опівночі назад.
+const MIDNIGHT_ANGLE = Math.PI * 1.5;   // кут небосхилу опівночі (sin = -1)
+const _constZ = new THREE.Vector3(0, 0, 1);
+const constellationState = [];
+const constStarsMat = new THREE.PointsMaterial({
+  map: makeStarTexture(), size: 34, sizeAttenuation: true, transparent: true,
+  depthTest: false, depthWrite: false, fog: false,
+  blending: THREE.AdditiveBlending, opacity: 0, color: 0xd6e6ff,
+});
+{
+  const R = SKY_R * 0.95;
+  const allPos = [];
+  for (const c of CONSTELLATIONS) {
+    // Центр сузір'я: світовий напрямок опівночі, повернутий у локальні осі неба
+    const azR = c.az * Math.PI / 180, elR = c.el * Math.PI / 180;
+    const center = new THREE.Vector3(
+      Math.cos(elR) * Math.cos(azR), Math.sin(elR), Math.cos(elR) * Math.sin(azR))
+      .applyAxisAngle(_constZ, -MIDNIGHT_ANGLE);
+    // Дотична площина: база для розкладання візерунка по небесній сфері
+    const e1 = new THREE.Vector3().crossVectors(center, _constZ).normalize();
+    const e2 = new THREE.Vector3().crossVectors(center, e1).normalize();
+    const pts = c.stars.map(([u, v]) =>
+      center.clone().multiplyScalar(R)
+        .addScaledVector(e1, u * CONST_SCALE)
+        .addScaledVector(e2, v * CONST_SCALE)
+        .normalize().multiplyScalar(R));
+    for (const p of pts) allPos.push(p.x, p.y, p.z);
+    // Лінії між зорями: проступають лише під поглядом крізь лінзу
+    const linePos = new Float32Array(c.links.length * 6);
+    c.links.forEach(([a, b], i) => {
+      linePos.set([pts[a].x, pts[a].y, pts[a].z, pts[b].x, pts[b].y, pts[b].z], i * 6);
+    });
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
+    const lineMat = new THREE.LineBasicMaterial({
+      color: 0x9fd4ff, transparent: true, opacity: 0,
+      depthTest: false, depthWrite: false, fog: false,
+      blending: THREE.AdditiveBlending,
+    });
+    starGroup.add(new THREE.LineSegments(lineGeo, lineMat));
+    constellationState.push({
+      id: c.id, name: c.name, icon: c.icon,
+      centerLocal: center.clone(), lineMat, gaze: 0, glow: 0,
+    });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(allPos), 3));
+  starGroup.add(new THREE.Points(geo, constStarsMat));
+}
+
+// Сузір'я прочитано вперше — атлас і фанфара; повторний погляд нагадує ім'я
+function readConstellation(c) {
+  if (!constRead.has(c.id)) {
+    constRead.add(c.id);
+    saveConstellations();
+    Sound.constellation();
+    sleepToast(`✨ Сузір'я «${c.name}» прочитано! (${constRead.size}/${CONSTELLATIONS.length})`);
+    unlockAch('stargazer');
+    if (constRead.size >= CONSTELLATIONS.length) unlockAch('skyatlas');
+  } else {
+    flashItemName(`${c.icon} Сузір'я «${c.name}»`);
+  }
+}
+
+// Читання чесне: труба біля ока, глибока ясна ніч, небо не багряне
+const constReadable = () =>
+  !player.dead && player.spying && nightVis > CONST_NIGHT &&
+  weatherState === 'clear' && !bloodNight;
+
+const _constDir = new THREE.Vector3();
+const _constEuler = new THREE.Euler();
+function updateConstellations(dt) {
+  // Яскраві зорі сузір'їв дихають разом із рештою нічного неба
+  constStarsMat.opacity = Math.min(1, starGroup.userData.material.opacity * 1.5);
+
+  let dirLocal = null;
+  if (constReadable()) {
+    dirLocal = _constDir.set(0, 0, -1)
+      .applyEuler(_constEuler.set(player.pitch, player.yaw, 0, 'YXZ'))
+      .applyAxisAngle(_constZ, -starGroup.rotation.z);
+  }
+  for (const c of constellationState) {
+    const aimed = !!dirLocal && dirLocal.dot(c.centerLocal) >= CONST_AIM_COS;
+    if (aimed) {
+      const before = c.gaze;
+      c.gaze = Math.min(CONST_READ_TIME, c.gaze + dt);
+      if (before < CONST_READ_TIME && c.gaze >= CONST_READ_TIME) readConstellation(c);
+    } else {
+      c.gaze = 0;
+    }
+    // Лінії проступають із поглядом і тануть, щойно погляд пішов
+    const target = aimed ? (constRead.has(c.id) ? 1 : c.gaze / CONST_READ_TIME) : 0;
+    c.glow += (target - c.glow) * Math.min(1, dt * 3);
+    c.lineMat.opacity = 0.85 * c.glow * nightVis;
+  }
+}
+
+// ============================================================
 // Веселка: семибарвна дуга після дощу й золото під її кінцем
 // ============================================================
 // Коли дощ ущухає при високому сонці, небо на протисонячному боці (як у
@@ -51097,6 +51258,8 @@ const ACHIEVEMENTS = [
   { id: 'kitegale',    icon: '🌬️', title: 'Свіжий вітер',        desc: 'Протримати змія у свіжому вітрі — такий дме перед самим фронтом, спитай барометр' },
   { id: 'tracker',     icon: '👣', title: 'Слідопит',            desc: 'Пройти свіжим слідом дикого звіра шість відбитків поспіль і знайти його самого' },
   { id: 'nightreader', icon: '🕯️', title: 'Читач ночі',          desc: 'Прочитати вдень слід нечисті, що топтала двір поночі' },
+  { id: 'stargazer',   icon: '✨', title: 'Зоречит',             desc: 'Прочитати далекоглядом перше сузір\'я в нічному небі' },
+  { id: 'skyatlas',    icon: '🌌', title: 'Небесний атлас',      desc: 'Прочитати всі шість сузір\'їв — ніч стала картою' },
   { id: 'master',      icon: '🏆', title: 'Майстер MineClone',  desc: 'Здобути всі інші досягнення' },
 ];
 const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
@@ -51383,6 +51546,31 @@ window.MCDebug = {
                    z: +meteor.pos.z.toFixed(1) }
                : null };
   },
+  // Сузір'я: стан, приціл, час доби і скидання атласу (для тестів і QA)
+  get constInfo() {
+    return constellationState.map((c) => {
+      const w = c.centerLocal.clone().applyAxisAngle(_constZ, starGroup.rotation.z);
+      return { id: c.id, name: c.name, read: constRead.has(c.id),
+               gaze: +c.gaze.toFixed(2), glow: +c.glow.toFixed(2),
+               lineOpacity: +c.lineMat.opacity.toFixed(2),
+               el: +THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(w.y, -1, 1))).toFixed(1) };
+    });
+  },
+  get constReadable() { return constReadable(); },
+  get nightVis() { return +nightVis.toFixed(2); },
+  aimConst: (id) => {
+    const c = constellationState.find((x) => x.id === id);
+    if (!c) return 'use: ' + constellationState.map((x) => x.id).join(' | ');
+    const w = c.centerLocal.clone().applyAxisAngle(_constZ, starGroup.rotation.z);
+    player.yaw = Math.atan2(-w.x, -w.z);
+    player.pitch = Math.asin(THREE.MathUtils.clamp(w.y, -1, 1));
+    return { el: +THREE.MathUtils.radToDeg(player.pitch).toFixed(1) };
+  },
+  setTime: (t) => {
+    timeOfDay = ((Number(t) % DAY_LENGTH) + DAY_LENGTH) % DAY_LENGTH;
+    return timeOfDay;
+  },
+  resetConstellations: () => { constRead.clear(); saveConstellations(); return constRead.size; },
   get bloodInfo() {
     return { bloodNight, nightNo, sinceBlood, bloodK: +bloodK.toFixed(2),
              survived: bloodSurvived, mobs: mobs.length };
@@ -56286,6 +56474,7 @@ function animate() {
   updateFireflies(dt);
   updateKite(dt);
   updateFootprints(dt);
+  updateConstellations(dt);
 
   // Підсвічування блока, видобуток і анімація кирки
   const hit = gameActive() ? raycastBlock() : null;
