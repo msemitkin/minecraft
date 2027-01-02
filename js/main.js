@@ -1593,6 +1593,7 @@ const KITE_DIST_MAX = 13;       // повідець нитки у свіжий �
 const KITE_LULL_T = 3;          // секунд затишшя, перш ніж змій сідає
 const KITE_FRONT_LEAD = 45;     // за стільки секунд до фронту вітер свіжішає
 const KITE_STRING_SEGS = 12;    // сегментів провислої нитки
+const PEBBLE = 181;             // плаский камінець — жабки по воді
 const MASK_SEE_R = 6;          // радіус, з якого нечисть бачить гравця в масці (звично 26)
 const JACK_GUARD_R = 8;         // радіус відлякування нечисті ліхтарем (смолоскип — 7)
 const JACK_BLOOD_GUARD_R = 3.5; // кривавої ночі ліхтар тримає нечисть лише впритул
@@ -1786,6 +1787,7 @@ const BLOCK_NAMES = {
   [SPYGLASS]: 'Далекогляд',
   [FIREFLY_JAR]: 'Слоїк світлячків',
   [KITE]: 'Повітряний змій',
+  [PEBBLE]: 'Плаский камінець',
   [LIGHTNING_ROD]: 'Громовідвід',
   [FLOWER_POPPY]: 'Мак', [FLOWER_DANDELION]: 'Кульбаба',
   [FLOWER_CORNFLOWER]: 'Волошка',
@@ -1918,7 +1920,7 @@ const ALL_BLOCKS = [
   TNT, COAL, IRON, GOLD, DIAMOND, CACTUS, TORCH, SEEDS, SAPLING, BOW, ROD, BED,
   BUCKET, BOAT, LADDER, DOOR, TRAPDOOR, FENCE, GATE, EGG, SIGN, RAIL, MINECART, CAMPFIRE,
   SNOWBALL, STARBLOCK, TREASURE, BEEHIVE, BONEMEAL, SCARECROW, ANVIL, LEASH,
-  GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, KITE, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
+  GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, KITE, PEBBLE, LIGHTNING_ROD, MILL, CAULDRON, PLATE, NOTE, CHEST, PUMPKIN, MASK,
   LEVER, WIRE, LAMP, BEACON, SENSOR, RAIN_SENSOR, LIFE_SENSOR, FIRESENSE, WATERSENSE, PAINSENSE, EAR, DIVINER, STOCK_SENSOR, BAROMETER, WEIGHER, INVERTER, REPEATER, COUNTER, ANDGATE, XORGATE, DICE, BUTTON, CLOCK, LATCH, KEYLOCK, TURRET, BELL, HERALD, LISTENER, WHISTLE, PISTON,
   STICKY_PISTON, FAN, SPRINGBOARD, DOUSER, FROSTER, MORTAR, SLUICE, MUSIC_BOX, PORTAL, BRIDGE, RAINCALLER, ECHOER, PHOTOGRAPHER, HARVESTER, FEEDER, PORTER, SORTER, COLLECTOR, SHEARER, GRINDER, BAKER, EXTRACTOR, INCUBATOR, FISHER, SMOKER, FORAGER, DRYER, DREDGE, STEAMER, GARDENER, ROASTER, FLORIST, DYEHOUSE, WEAVER, FERTILIZER, HEALER, CANTEEN, STOREKEEPER, MENDER, BARTER, MILKMAID, MINER, KENNEL, BUTCHER, BREWER, CUPBEARER, WATERBEARER, SWINEHERD, OUTFITTER, LUMBERJACK, FORESTER, COLLIER, CONFECTIONER, CHAPEL, SMITH, SCULPTOR, MASON, MECHANIC, CARPENTER, LAMPLIGHTER, TAMER, HERDER, STABLER, CHEESEMAKER, CARVER, SCRIBE, PIGEONPOST, LOADER, OBSERVER, TARGET, TRIPWIRE, DETECTOR_RAIL, POWER_RAIL,
   SWITCH_RAIL,
@@ -3232,6 +3234,31 @@ const Sound = (() => {
     // Сніжка розсипається: глухий м'який «пух»
     snowHit() {
       noise({ dur: 0.12, gain: 0.14, type: 'lowpass', freq: 700, q: 0.8 });
+    },
+    // Кидок камінця: коротке сухе «вжух» зап'ястям
+    pebbleThrow() {
+      if (!ctx || !enabled) return;
+      noise({ dur: 0.1, gain: 0.07, type: 'highpass', freq: 2200, q: 0.5 });
+      tone({ freq: 620, dur: 0.07, type: 'triangle', gain: 0.035, slideTo: 380 });
+    },
+    // Жабка стрибає: дзвінкий «плюсь», щораз вищий за попередній
+    pebbleSkip(n = 1) {
+      if (!ctx || !enabled) return;
+      const up = Math.min(n, 8) * 70;
+      noise({ dur: 0.08, gain: 0.1, type: 'bandpass', freq: 2600, q: 1.6 });
+      tone({ freq: 420 + up, dur: 0.12, type: 'sine', gain: 0.09, slideTo: 300 + up });
+    },
+    // Камінець тоне: глухий «бульк» донизу
+    pebblePlop() {
+      if (!ctx || !enabled) return;
+      noise({ dur: 0.14, gain: 0.12, type: 'lowpass', freq: 520, q: 0.8 });
+      tone({ freq: 300, dur: 0.18, type: 'sine', gain: 0.1, slideTo: 90 });
+    },
+    // Камінець об тверде: сухий цокіт
+    pebbleClatter() {
+      if (!ctx || !enabled) return;
+      noise({ dur: 0.06, gain: 0.09, type: 'highpass', freq: 3000, q: 1 });
+      tone({ freq: 1500, dur: 0.05, type: 'square', gain: 0.03, slideTo: 900 });
     },
     // Сніговик оживає: «пух» снігу + висхідний дзвінкий мотив
     golemForm() {
@@ -8278,6 +8305,152 @@ function updateSnowballs(dt) {
       snowballs.splice(i, 1);
     } else {
       s.mesh.position.copy(s.pos);
+    }
+  }
+}
+
+// ============================================================
+// Жабки: плаский камінець стрибає по воді — вода вперше ГРАЄТЬСЯ
+// ============================================================
+// «Плаский камінець» (меню, запас безлімітний, як у сніжки) ПКМ летить
+// дугою. Торкнувшись води полого і прудко, він відбивається — стрибок,
+// ще й ще, щораз коротше, поки швидкість не згасне і вода не забере його
+// з глухим «бульк». Висота і кут чесні: чим нижчий, пласкіший і прудкіший
+// кидок, тим більше стрибків; зі скелі чи сторчма камінець протинає воду
+// одразу. Камінець — іграшка, не зброя: в істот він не цілить.
+const PEBBLE_SPEED = 16;        // початкова швидкість кидка, бл/с
+const PEBBLE_GRAVITY = 20;      // те саме тяжіння, що в яйця і сніжки
+const PEBBLE_FLY_LIFE = 10;     // секунд польоту до зникнення (у прірву)
+const PEBBLE_SURF = 0.88;       // поверхня води в клітинці (верх флюїду)
+const PEBBLE_SKIP_VY = 11;      // швидше за це вниз — камінь протинає воду
+const PEBBLE_SKIP_MINH = 5;     // повільніше за це вздовж — води не відштовхнути
+const PEBBLE_BOUNCE = 0.45;     // частка вертикальної швидкості після стрибка
+const PEBBLE_DAMP = 0.84;       // згасання швидкості вздовж води за стрибок
+const PEBBLE_MIN_HOP = 0.9;     // найменший підскок, щоб стрибок було видно
+const PEBBLE_COLOR = new THREE.Color(0x8d9296);
+const PEBBLE_RIPPLE_COLOR = new THREE.Color(0xbfe3f0);
+
+// Спільні ресурси моделі камінця (одна геометрія/матеріал на всі камінці)
+const PEBBLE_GEO = new THREE.SphereGeometry(0.1, 8, 6);
+PEBBLE_GEO.scale(1, 0.38, 1);
+const PEBBLE_MAT = new THREE.MeshLambertMaterial({ color: 0x8d9296 });
+
+const pebbles = [];             // камінці в польоті
+let lastSkip = { skips: 0, result: null };   // підсумок останнього кидка (QA)
+
+function launchPebble(ox, oy, oz, vx, vy, vz) {
+  const mesh = new THREE.Mesh(PEBBLE_GEO, PEBBLE_MAT);
+  const p = {
+    mesh,
+    pos: new THREE.Vector3(ox, oy, oz),
+    vel: new THREE.Vector3(vx, vy, vz),
+    life: 0, skips: 0,
+  };
+  mesh.position.copy(p.pos);
+  scene.add(mesh);
+  pebbles.push(p);
+  return p;
+}
+
+const _pebDir = new THREE.Vector3();
+function throwPebble() {
+  camera.getWorldDirection(_pebDir);
+  const p = launchPebble(
+    camera.position.x + _pebDir.x * 0.5,
+    camera.position.y + _pebDir.y * 0.5 - 0.1,
+    camera.position.z + _pebDir.z * 0.5,
+    _pebDir.x * PEBBLE_SPEED, _pebDir.y * PEBBLE_SPEED, _pebDir.z * PEBBLE_SPEED
+  );
+  p.vel.y += 1.2;               // ледь-ледь угору: кидок зап'ястям, пласко
+  Sound.pebbleThrow();
+  triggerSwing();
+}
+
+// Український лік стрибків: 1 стрибок, 2–4 стрибки, 5+ стрибків
+function skipWord(n) {
+  const d10 = n % 10, d100 = n % 100;
+  if (d10 === 1 && d100 !== 11) return 'стрибок';
+  if (d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14)) return 'стрибки';
+  return 'стрибків';
+}
+
+// Підсумок кидка: рахунок над хотбаром і досягнення за стрибки
+function finishPebble(p, result) {
+  lastSkip = { skips: p.skips, result };
+  if (p.skips > 0) {
+    flashItemName(`🐸 Жабка: ${p.skips} ${skipWord(p.skips)}`);
+    unlockAch('skipstone');
+    if (p.skips >= 5) unlockAch('skipfive');
+  }
+}
+
+// Стрибок: віяло бризок і дзвінкий «плюсь», щораз вищий за попередній
+function pebbleSkipSplash(p) {
+  spawnParticles(p.pos.x, p.pos.y, p.pos.z, PEBBLE_RIPPLE_COLOR, 6,
+    { radius: 0.18, speed: 1.6, upBias: 1.4, life: 0.4, size: 0.07, gravity: 9 });
+  Sound.pebbleSkip(p.skips);
+}
+
+// Камінець тоне: прощальні бульбашки і глухий «бульк»
+function pebbleSink(p) {
+  spawnParticles(p.pos.x, p.pos.y, p.pos.z, PEBBLE_RIPPLE_COLOR, 8,
+    { radius: 0.2, speed: 1.2, upBias: 1, life: 0.5, size: 0.08, gravity: 6 });
+  Sound.pebblePlop();
+}
+
+// Приземлення на тверде: сухий цокіт і крихти каменю
+function pebbleClatter(p) {
+  spawnParticles(p.pos.x, p.pos.y, p.pos.z, PEBBLE_COLOR, 5,
+    { radius: 0.15, speed: 1.4, upBias: 0.8, life: 0.4, size: 0.06, gravity: 8 });
+  Sound.pebbleClatter();
+}
+
+function updatePebbles(dt) {
+  for (let i = pebbles.length - 1; i >= 0; i--) {
+    const p = pebbles[i];
+    p.life += dt;
+    p.vel.y -= PEBBLE_GRAVITY * dt;
+    // Дрібні підкроки, щоб прудкий камінець не «пролітав» плівку води
+    const steps = Math.max(1, Math.ceil(p.vel.length() * dt / 0.3));
+    let gone = null;            // 'sink' | 'clatter' | 'lost'
+    for (let s = 0; s < steps; s++) {
+      p.pos.x += p.vel.x * dt / steps;
+      p.pos.y += p.vel.y * dt / steps;
+      p.pos.z += p.vel.z * dt / steps;
+      const cx = Math.floor(p.pos.x), cy = Math.floor(p.pos.y), cz = Math.floor(p.pos.z);
+      const bid = blockAt(cx, cy, cz);
+      if (isWaterId(bid)) {
+        const plane = cy + PEBBLE_SURF;
+        if (p.pos.y > plane) continue;         // ще над плівкою води
+        if (p.vel.y < 0 && -p.vel.y <= PEBBLE_SKIP_VY &&
+            Math.hypot(p.vel.x, p.vel.z) >= PEBBLE_SKIP_MINH) {
+          // Пологий і прудкий дотик — вода пружинить: стрибок!
+          p.skips++;
+          p.pos.y = plane + 0.02;
+          p.vel.y = Math.max(PEBBLE_MIN_HOP, -p.vel.y * PEBBLE_BOUNCE);
+          p.vel.x *= PEBBLE_DAMP;
+          p.vel.z *= PEBBLE_DAMP;
+          pebbleSkipSplash(p);
+        } else {
+          gone = 'sink';                       // надто стрімко чи надто мляво
+          break;
+        }
+      } else if (isSolid(bid) || doorBlocksCell(cx, cy, cz) ||
+                 trapdoorBlocksCell(cx, cy, cz) || fenceSolidAtCell(cx, cy, cz)) {
+        gone = 'clatter';
+        break;
+      }
+    }
+    if (!gone && (p.pos.y < -20 || p.life > PEBBLE_FLY_LIFE)) gone = 'lost';
+    if (gone) {
+      if (gone === 'sink') pebbleSink(p);
+      else if (gone === 'clatter') pebbleClatter(p);
+      finishPebble(p, gone);
+      scene.remove(p.mesh);
+      pebbles.splice(i, 1);
+    } else {
+      p.mesh.position.copy(p.pos);
+      p.mesh.rotation.y += dt * 14;            // камінець крутиться дзиґою
     }
   }
 }
@@ -41849,6 +42022,9 @@ function placeBlock() {
   // Сніжка в руці — кинути (запас безлімітний, кидок у небо теж має відбутись)
   if (hotbar[selectedSlot] === SNOWBALL) { throwSnowball(); return; }
 
+  // Плаский камінець у руці — кинути жабку (до raycast: кидок понад воду)
+  if (hotbar[selectedSlot] === PEBBLE) { throwPebble(); return; }
+
   // Свисток у руці — свиснути мережі (до raycast: свист у небо теж кличе)
   if (hotbar[selectedSlot] === WHISTLE) { blowWhistle(); return; }
 
@@ -48308,6 +48484,25 @@ function drawBlockIcon(canvas, id) {
     ctx.fillRect(12, 13, 1, 2);
     return;
   }
+  if (id === PEBBLE) {
+    // Процедурна іконка плаского камінця: сірий голиш над водою
+    // і кільця-сліди стрибків, що розходяться по плесу
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, TILE, TILE);
+    ctx.fillStyle = '#9fd1e8';                 // плесо внизу
+    ctx.fillRect(1, 12, 14, 3);
+    ctx.fillStyle = '#cdeaf6';                 // кільця на воді
+    ctx.fillRect(3, 12, 3, 1);
+    ctx.fillRect(8, 12, 2, 1);
+    ctx.fillRect(12, 12, 1, 1);
+    ctx.fillStyle = '#6f757c';                 // тінь голиша
+    ctx.fillRect(5, 6, 6, 3);
+    ctx.fillStyle = '#8d9296';                 // плаский голиш у польоті
+    ctx.fillRect(4, 5, 7, 3);
+    ctx.fillStyle = '#b4babf';                 // відблиск зверху
+    ctx.fillRect(5, 5, 3, 1);
+    return;
+  }
   if (id === COLLECTOR) {
     // Процедурна іконка збирача: кам'яна тумба, мідна підкова-магніт зі
     // срібними наконечниками й кістка, що летить до неї
@@ -51260,6 +51455,8 @@ const ACHIEVEMENTS = [
   { id: 'nightreader', icon: '🕯️', title: 'Читач ночі',          desc: 'Прочитати вдень слід нечисті, що топтала двір поночі' },
   { id: 'stargazer',   icon: '✨', title: 'Зоречит',             desc: 'Прочитати далекоглядом перше сузір\'я в нічному небі' },
   { id: 'skyatlas',    icon: '🌌', title: 'Небесний атлас',      desc: 'Прочитати всі шість сузір\'їв — ніч стала картою' },
+  { id: 'skipstone',   icon: '🐸', title: 'Жабка',               desc: 'Камінець підстрибнув на воді' },
+  { id: 'skipfive',    icon: '🌊', title: 'П\'ять млинців',      desc: 'Один кидок — п\'ять стрибків по воді' },
   { id: 'master',      icon: '🏆', title: 'Майстер MineClone',  desc: 'Здобути всі інші досягнення' },
 ];
 const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
@@ -51938,7 +52135,6 @@ window.MCDebug = {
     }
     return best ? { open: best.open, x: best.x, y: best.y, z: best.z, dx: best.dx, dz: best.dz } : null;
   },
-  setBlock: (x, y, z, id) => setBlock(x, y, z, id),
   giveGlass: () => { assignBlockToSlot(GLASS); return BLOCK_NAMES[GLASS]; },
   giveWool: () => { assignBlockToSlot(WOOL); return BLOCK_NAMES[WOOL]; },
   // Вівця просто перед гравцем (для тестів стрижки)
@@ -52319,7 +52515,6 @@ window.MCDebug = {
   },
   // Гравітація сипких блоків — інспекція з консолі для тестів.
   get falling() { return fallingBlocks.length; },
-  blockAt: (x, y, z) => blockAt(x, y, z),
   // Поставити сипкий блок на `up` клітинок над поверхнею під гравцем — він
   // має впасти й приземлитися на опору. Повертає координати джерела та цілі.
   dropBlock: (id = GRAVEL, up = 5) => {
@@ -52624,6 +52819,22 @@ window.MCDebug = {
   }),
   // Сніжки та сніговик-охоронець (для тестів)
   giveSnowball: () => { assignBlockToSlot(SNOWBALL); return BLOCK_NAMES[SNOWBALL]; },
+  // ===== Жабки (для тестів) =====
+  givePebble: () => { assignBlockToSlot(PEBBLE); return BLOCK_NAMES[PEBBLE]; },
+  // Кидок камінця від ока із заданою швидкістю — детермінований для QA
+  tossPebble: (vx, vy, vz) => {
+    launchPebble(camera.position.x, camera.position.y - 0.1, camera.position.z, vx, vy, vz);
+    return pebbles.length;
+  },
+  get skipInfo() {
+    return {
+      flying: pebbles.length,
+      skips: pebbles.map((p) => p.skips),
+      pos: pebbles.map((p) => ({ x: +p.pos.x.toFixed(2), y: +p.pos.y.toFixed(2), z: +p.pos.z.toFixed(2) })),
+      last: { ...lastSkip },
+      ach: { skipstone: achUnlocked.has('skipstone'), skipfive: achUnlocked.has('skipfive') },
+    };
+  },
   throwSnowball: () => { throwSnowball(); return { flying: snowballs.length }; },
   // Зліпити сніговика поряд справжнім шляхом: колона сніг+сніг+гравій
   buildGolemNear: (dx = 2, dz = 0) => {
@@ -56432,6 +56643,7 @@ function animate() {
     updateGroundTruffles(dt);
     updateGrapple(dt);
     updateSnowballs(dt);
+    updatePebbles(dt);
     updateFallingBlocks(dt);
     updateBoats(dt);
     updateCarts(dt);
