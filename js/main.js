@@ -8420,6 +8420,9 @@ function updatePebbles(dt) {
       const cx = Math.floor(p.pos.x), cy = Math.floor(p.pos.y), cz = Math.floor(p.pos.z);
       const bid = blockAt(cx, cy, cz);
       if (isWaterId(bid)) {
+        // Пружинить лише плівка ПОВЕРХНІ: під товщею води (зверху теж вода,
+        // як при кидку пірнальника) камінець не стрибає, а одразу тоне
+        if (isWaterId(blockAt(cx, cy + 1, cz))) { gone = 'sink'; break; }
         const plane = cy + PEBBLE_SURF;
         if (p.pos.y > plane) continue;         // ще над плівкою води
         if (p.vel.y < 0 && -p.vel.y <= PEBBLE_SKIP_VY &&

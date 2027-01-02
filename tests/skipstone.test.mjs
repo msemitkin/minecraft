@@ -43,6 +43,10 @@ test('a flat fast touch bounces: counter, damping, min hop, splash', () => {
   assert.match(js, /pebbleSkipSplash\(p\);/);
 });
 
+test('only the surface film springs: submerged water sinks the pebble at once', () => {
+  assert.match(js, /if \(isWaterId\(blockAt\(cx, cy \+ 1, cz\)\)\) \{ gone = 'sink'; break; \}/);
+});
+
 test('too steep or too slow — the pebble sinks; solid ground answers with a clatter', () => {
   assert.match(js, /gone = 'sink';\s+\/\/ надто стрімко чи надто мляво/);
   assert.match(js, /\} else if \(isSolid\(bid\) \|\| doorBlocksCell\(cx, cy, cz\) \|\|\s*\n\s*trapdoorBlocksCell\(cx, cy, cz\) \|\| fenceSolidAtCell\(cx, cy, cz\)\) \{\s*\n\s*gone = 'clatter';/);
