@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('the glider lives in the menu next to the grapple, with a name and an icon', () => {
   assert.match(js, /const GLIDER = 177;/);
-  assert.match(js, /GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, KITE, LIGHTNING_ROD,/);
+  assert.match(js, /GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, KITE, PEBBLE, LIGHTNING_ROD,/);
   assert.match(js, /\[GLIDER\]: 'Крило',/);
   // ПКМ із крилом у руці нічого не ставить — це річ польоту, не блок
   assert.match(js, /if \(hotbar\[selectedSlot\] === GLIDER\) return;/);

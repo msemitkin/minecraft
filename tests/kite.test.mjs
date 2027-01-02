@@ -17,7 +17,7 @@ test('the kite has honest numbers: wind limits, leash, lull, front lead', () => 
 });
 
 test('the kite lives in the menu next to the jar, with a name and an icon', () => {
-  assert.match(js, /GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, KITE, LIGHTNING_ROD,/);
+  assert.match(js, /GRAPPLE, GLIDER, SPYGLASS, FIREFLY_JAR, KITE, PEBBLE, LIGHTNING_ROD,/);
   assert.match(js, /\[KITE\]: 'Повітряний змій',/);
   assert.match(js, /if \(id === KITE\) \{\s*\n\s*\/\/ Процедурна іконка повітряного змія/);
 });
